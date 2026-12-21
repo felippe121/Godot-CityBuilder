@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "godot": {
+      "command": "dotnet",
+      "args": ["run", "--project", "tools/godot-mcp/GodotMcp.csproj"]
+    }
+  }
+}
