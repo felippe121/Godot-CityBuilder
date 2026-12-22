@@ -53,7 +53,7 @@
 - **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia).
 - **Fome:** sem alimento, **1 membro morre a cada 2 dias** (120 s) enquanto a comida estiver zerada. Qualquer alimento zera o contador.
 - **Morte por velhice:** após **200 dias** de vida.
-- **Reprodução:** requer comida e abrigo para acontecer, mas não gera custo antes dela. Gestação de **30 dias**, sem gasto extra durante a gestação.
+- **Crescimento da população (ajuste do usuário por áudio):** a cada **10 dias**, a população cresce **10%**. Arredondado para baixo, com mínimo de 1 membro novo (assumido, ver Pendências). Substitui a reprodução por gestação de 30 dias, que não está implementada.
 
 ### Jogador e chefe
 - O jogador comanda a tribo por meio de um **chefe**.
@@ -67,7 +67,7 @@
 ## 6. Recursos
 - **Alimento:** obtido por caça e por coleta.
 - **Materiais de construção:** obtidos por coleta/busca.
-- **Coleta:** cada coletor acha **2 unidades de alimento por dia procurado**, e o mesmo rendimento vale para materiais (ajuste do usuário por áudio). É pago no início de cada dia: com 10 coletores, são 20 de alimento por dia.
+- **Coleta:** cada coletor acha **5 unidades de alimento por dia procurado**, e o mesmo rendimento vale para materiais (ajuste do usuário por áudio). É paga a cada quarto (5 por dia divididos em 4 quartos; o resto vai para o quarto seguinte). Com 18 coletores, são 90 por dia, contra 80 de consumo.
 - **Armazenamento:** alimento e materiais têm, cada um, o teto da seção 7.
 
 ## 7. Construções
@@ -80,8 +80,9 @@
 | Cerca | 10 materiais | 2 dias (2 min) | Proteção contra animais |
 
 ### Capacidade de materiais e descanso (ajustes do usuário, por áudio)
-- Sem armazém, cabem **20 materiais** e **20 de alimento**; cada armazém construído soma **20** a cada um. O excedente é perdido.
-- Alimento inicial: 100 no código, limitado à capacidade (20) sem armazém. Ver Pendências.
+- **Materiais:** sem armazém, cabem **20**; cada armazém construído soma **20**.
+- **Alimento:** teto base de **80** (ajuste do usuário por áudio, o consumo de um dia); cada armazém soma **20**.
+- O excedente é perdido. Alimento inicial: 100 no código, limitado ao teto base (80). Ver Pendências.
 - Descanso à noite exige **vaga numa oca**: o membro fica encostado na oca. Quem não tem vaga **fica sem descanso**.
 - Cerca continua custando **10 materiais**.
 
@@ -116,7 +117,7 @@
 
 ## 10. Interface e controles
 - **Controles:** mouse e teclado.
-- **Movimentação:** o chefe é movido com o **mouse**: clique direito define o destino e o chefe segue até lá. As **setas** do teclado também movem o chefe diretamente. A câmera segue o chefe, parecida com Warcraft. **Clique direito numa oca construída** manda o chefe entrar nela para descansar.
+- **Movimentação:** o chefe é movido com o **mouse**: clique direito define o destino e o chefe segue até lá. As **setas** do teclado também movem o chefe diretamente. A câmera segue o chefe, parecida com Warcraft. **Clique direito numa oca construída** manda o chefe entrar nela para descansar. À noite, as ocas construídas piscam em contorno, sinalizando que o jogador pode mandar o chefe descansar nelas. Oca em obra não pisca e não recebe o chefe: clicar com o direito nela mostra o tempo até a conclusão.
 - **Clique esquerdo:** reservado para colocar construções (ver abaixo).
 - **Construção:** cada construção da seção 7 tem uma tecla: **Q** Dormitório, **T** Oca grande, **W** Armazém, **E** Fogueira, **R** Cerca.
   - A tecla **R** faz um ciclo: cerca vertical (1 × 2 células), depois cerca horizontal (2 × 1 células), depois sem seleção.
@@ -175,6 +176,7 @@ Perguntas em aberto, levantadas após a revisão de controles e automação:
 10. **Chance de o predador matar o chefe (respondido por áudio):** 10% por quarto, só fora da oca e a até 1,5 célula de um predador (`AnimalSimulation.ChiefPredatorKillChance`).
 11. **Morte do chefe por fome e cansaço (assumido):** fome mata o chefe junto com a tribo a cada período de 2 dias sem comida; cansaço, após 6 quartos sem entrar na oca. Os gatilhos vieram do usuário por áudio; o detalhe (fome matar o chefe a cada período, e não só uma vez) é uma escolha do agente.
 12. **Alimento inicial (assumido):** 100 no código (`GameConstants.InitialFood`), limitado à capacidade (20) sem armazém. O GDD não define.
-13. **Coleta de comida e materiais (respondido por áudio):** cada coletor acha 2 por dia procurado, e materiais têm o mesmo rendimento. A caça segue com os valores dos itens 8 e 9.
+13. **Coleta de comida e materiais (respondido por áudio):** cada coletor acha 5 por dia procurado, e materiais têm o mesmo rendimento. A caça segue com os valores dos itens 8 e 9.
+16. **Crescimento da população (respondido por áudio):** 10% a cada 10 dias, sempre, sem depender de comida. Não existe limite de população. Assumido: arredondado para baixo, com mínimo de 1. Se faltar comida, a fome mata membros e o chefe (seção 5).
 14. **Paleta da interface (assumido):** textos e barra do HUD usam `HudPalette` (cores escolhidas pelo agente, fora da paleta do mundo da seção 2). Em aberto: o usuário quer outras cores?
-15. **Comida e materiais (respondido por áudio):** cada um tem o próprio teto, igual à capacidade de materiais da seção 7.
+15. **Comida e materiais (respondido por áudio):** cada um tem o próprio teto: comida base 80, materiais base 20; cada armazém soma 20 a cada um (seção 6).

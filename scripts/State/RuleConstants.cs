@@ -14,12 +14,17 @@ public static class RuleConstants
     // GDD seção 5: cada personagem consome 1 alimento por quarto.
     public const int FoodPerMemberPerQuarter = 1;
 
-    // Coleta (ajuste do usuário por áudio): cada coletor acha 2 de alimento por dia procurado, e o mesmo
-    // rendimento vale para materiais. Pago no início de cada dia.
-    public const int ForagingPerForagerPerDay = 2;
+    // Coleta (ajuste do usuário por áudio): cada coletor acha 4 de alimento por dia procurado, e o mesmo
+    // rendimento vale para materiais. Paga a cada quarto (1 por quarto), para contar no mesmo dia.
+    public const int ForagingPerForagerPerDay = 5;
 
     // Fome: sem alimento, um membro morre a cada 2 dias (ciclos de 60 s). Ajuste do usuário por áudio.
     public const double StarvationSecondsPerMemberLost = 2 * DayDurationSeconds;
+
+    // Progressão (ajuste do usuário por áudio): a cada 10 dias, a população cresce 10%.
+    // Arredondamento: para baixo, com mínimo de 1 novo membro (assumido, ver Doc/Main.md, Pendências).
+    public const double GrowthIntervalSeconds = 10 * DayDurationSeconds;
+    public const int GrowthPercent = 10;
 
     // GDD seção 12: game over com menos de 10 membros.
     public const int MinMembersForGameOver = 10;
@@ -37,6 +42,9 @@ public static class RuleConstants
 
     // Ajuste do usuário (por áudio): sem armazém, cabem 20 materiais; cada armazém soma 20.
     public const int BaseStorage = 20;
+
+    // Ajuste do usuário (por áudio): o teto base de comida é 80 (consumo de um dia). Cada armazém soma 20 a ele também.
+    public const int BaseFoodStorage = 80;
     public const int StoragePerWarehouse = 20;
 
     // TODO: população e estoque iniciais não estão no GDD. Valores de teste.

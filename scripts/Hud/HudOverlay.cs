@@ -123,6 +123,16 @@ public partial class HudOverlay : CanvasLayer
         return b;
     }
 
+    private string _info = "";
+    private ulong _infoUntilMs;
+
+    /// <summary>Mostra uma mensagem na linha 2 por alguns segundos (ex.: oca em obra).</summary>
+    public void ShowInfo(string text, double seconds = 3.0)
+    {
+        _info = text;
+        _infoUntilMs = Time.GetTicksMsec() + (ulong)(seconds * 1000);
+    }
+
     /// <summary>Atualiza o texto do botão de velocidade (debug).</summary>
     public void SetSpeedLabel(float scale)
     {
@@ -141,9 +151,16 @@ public partial class HudOverlay : CanvasLayer
         _members.Text = $"Membros {run.Members}";
         _food.Text = $"Comida {run.Food} (-{run.FoodCostPerQuarter}/q)";
         _materials.Text = $"Materiais {run.Materials}/{run.StorageCapacity}";
-        _build.Text = selected is BuildKind kind
-            ? $"Construindo: {BuildCatalog.Name(kind)} ({BuildCatalog.CostOf(kind)})"
-            : "";
+        if (Time.GetTicksMsec() < _infoUntilMs)
+        {
+            _build.Text = _info;
+        }
+        else
+        {
+            _build.Text = selected is BuildKind kind
+                ? $"Construindo: {BuildCatalog.Name(kind)} ({BuildCatalog.CostOf(kind)})"
+                : "";
+        }
         _alert.Visible = run.AttackAlert;
     }
 

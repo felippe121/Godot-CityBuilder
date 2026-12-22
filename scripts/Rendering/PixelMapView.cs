@@ -126,6 +126,26 @@ public partial class PixelMapView : Control
         _screenScale = Math.Max(1, Math.Min(win.X / 320, win.Y / 180));
     }
 
+    /// <summary>
+    /// Manda o chefe descansar na oca que estiver na célula. Retorna false se não há oca construída ali.
+    /// Mesma ação do clique direito em cima da oca.
+    /// </summary>
+    public bool SendChiefToShelter(Vector2I cell)
+    {
+        if (_map == null || _chief == null) return false;
+        MapData.Structure? shelter = ShelterAt(cell);
+        if (shelter is null) return false;
+        (int sw, int sh) = BuildCatalog.Footprint(shelter.Kind);
+        _chief.RestIn(_map, shelter.Anchor, sw, sh);
+        return true;
+    }
+
+    /// <summary>Mensagem curta para o HUD (ex.: tempo restante de uma oca em obra).</summary>
+    public event Action<string>? InfoRequested;
+
+    /// <summary>Liga o destaque pulsante das ocas construídas (a cena liga à noite).</summary>
+    public bool ShelterHighlight { get; set; }
+
     /// <summary>Posição do chefe em células (para a simulação de animais).</summary>
     public Vector2 ChiefPosition => _chief?.Position ?? Vector2.Zero;
 
@@ -227,6 +247,17 @@ public partial class PixelMapView : Control
         if (mb.ButtonIndex == MouseButton.Right)
         {
             Vector2I cell = ScreenToCell(mb.Position);
+
+            // Oca em obra: não recebe o chefe; mostra o tempo até a conclusão.
+            MapData.Structure? unfinished = UnfinishedShelterAt(cell);
+            if (unfinished is not null)
+            {
+                float remaining = Math.Max(0f, BuildCatalog.BuildSeconds - unfinished.Progress);
+                InfoRequested?.Invoke($"Oca em obra: {Mathf.CeilToInt(remaining)} s para concluir");
+                AcceptEvent();
+                return;
+            }
+
             MapData.Structure? shelter = ShelterAt(cell);
             if (shelter is not null)
             {
@@ -457,6 +488,13 @@ public partial class PixelMapView : Control
         if (s.IsBuilt)
         {
             DrawTexture(tex, pos);
+            // À noite, a oca pisca em contorno: sinal de que o jogador pode mandar o chefe descansar nela.
+            if (ShelterHighlight && s.Kind is BuildKind.Dormitory or BuildKind.LargeDormitory)
+            {
+                (int bw, int bh) = BuildCatalog.Footprint(s.Kind);
+                Color blink = (Time.GetTicksMsec() / 400) % 2 == 0 ? PixelPalette.Outline : PixelPalette.SandLight;
+                DrawRect(new Rect2(pos, new Vector2(bw * TilePx, bh * TilePx)), blink, filled: false, width: 1f);
+            }
             return;
         }
 
@@ -470,6 +508,20 @@ public partial class PixelMapView : Control
         DrawTextureRectRegion(tex,
             new Rect2(pos.X, pos.Y + size.Y - shown, size.X, shown),
             new Rect2(0, size.Y - shown, size.X, shown));
+    }
+
+    /// <summary>Oca (Dormitório ou oca grande) ainda em obra que cobre a célula, ou null.</summary>
+    private MapData.Structure? UnfinishedShelterAt(Vector2I cell)
+    {
+        if (_map == null) return null;
+        foreach (MapData.Structure s in _map.Structures)
+        {
+            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || s.IsBuilt) continue;
+            (int w, int h) = BuildCatalog.Footprint(s.Kind);
+            if (cell.X >= s.Anchor.X && cell.X < s.Anchor.X + w && cell.Y >= s.Anchor.Y && cell.Y < s.Anchor.Y + h)
+                return s;
+        }
+        return null;
     }
 
     /// <summary>Oca construída (Dormitório ou oca grande) que cobre a célula, ou null.</summary>

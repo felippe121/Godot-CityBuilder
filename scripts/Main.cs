@@ -52,6 +52,7 @@ public partial class Main : Control
         _world.ProcessMode = ProcessModeEnum.Pausable;
         _hud.ProcessMode = ProcessModeEnum.Pausable;
         _world.ConstructionPlaced += OnConstructionPlaced;
+        _world.InfoRequested += msg => _hud?.ShowInfo(msg);
         _hud.DebugSpeedToggled += OnDebugSpeedToggled;
         _hud.DebugCompleteRequested += OnDebugCompleteRequested;
 
@@ -189,6 +190,12 @@ public partial class Main : Control
             Check("membros_na_oca", dentro > 0, $"dentro={dentro} descansando={descansando}");
             Check("membros_dentro_sao_descansando", _village.Villagers.All(a => !a.InShelter || a.Activity == VillagerActivity.Resting),
                 "");
+
+            // O chefe também tem que conseguir descansar na oca (clique direito).
+            bool chiefSent = _world.SendChiefToShelter(dormAnchor.Value);
+            await WaitFrames(300);
+            Check("chefe_descansa_na_oca", chiefSent && _world.ChiefInShelter,
+                $"enviado={chiefSent} dentro={_world.ChiefInShelter} pos={_world.ChiefPosition}");
         }
 
         string report = string.Join("\n", lines) + $"\nVISUAL_SUITE {(allOk ? "OK" : "FALHOU")}";
@@ -251,6 +258,7 @@ public partial class Main : Control
         double delta = frameDelta * _timeScale;
 
         _run.ChiefResting = _world.ChiefInShelter;
+        _world.ShelterHighlight = VillageRules.IsNight(_run.QuarterOfDay);
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
         _animals.Update(_map, _run, _village, (float)delta, _world.ChiefPosition, _world.ChiefInShelter);

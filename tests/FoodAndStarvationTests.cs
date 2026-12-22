@@ -38,16 +38,28 @@ public class FoodAndStarvationTests
     }
 
     [Fact]
-    public void ForagersGatherFoodAndMaterialsEachDay()
+    public void ForagersGatherFoodAndMaterialsEachQuarter()
     {
         var run = new RunState();
         run.LoseFood(run.Food);
         int foragers = run.Roster.Foragers;
 
-        // Até o início do 2º dia: os quartos consomem comida, a coleta é paga no início do dia.
-        run.Tick(RuleConstants.DayDurationSeconds);
+        run.Tick(RuleConstants.SecondsPerQuarter);
 
-        Assert.Equal(Math.Min(run.StorageCapacity, foragers * RuleConstants.ForagingPerForagerPerDay), run.Food);
-        Assert.Equal(Math.Min(run.StorageCapacity, foragers * RuleConstants.ForagingPerForagerPerDay), run.Materials);
+        // Primeiro quarto: 5 por coletor dividido em 4 quartos, com o resto guardado.
+        int gain = foragers * RuleConstants.ForagingPerForagerPerDay / RuleConstants.QuartersPerDay;
+        Assert.Equal(Math.Clamp(gain - run.Members * RuleConstants.FoodPerMemberPerQuarter, 0, run.FoodCapacity), run.Food);
+        Assert.Equal(Math.Min(run.StorageCapacity, gain), run.Materials);
+    }
+
+    [Fact]
+    public void FoodCapacityStartsAtEightyAndGrowsWithWarehouses()
+    {
+        var run = new RunState();
+        Assert.Equal(80, run.FoodCapacity);
+
+        run.SetWarehouseCount(1);
+        Assert.Equal(100, run.FoodCapacity);
+        Assert.Equal(40, run.StorageCapacity);
     }
 }

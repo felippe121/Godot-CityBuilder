@@ -10,9 +10,9 @@ namespace CityBuilder.Scripts.State;
 public sealed class RunState
 {
     public int Members { get; private set; } = RuleConstants.InitialMembers;
-    // Comida também é armazenada: nunca passa da capacidade de armazenamento (20, mais 20 por armazém).
+    // Comida também é armazenada: nunca passa de FoodCapacity (80 base, mais 20 por armazém).
     // Começa com o valor inicial, limitado à capacidade sem armazém.
-    public int Food { get; private set; } = Math.Min(RuleConstants.InitialFood, RuleConstants.BaseStorage);
+    public int Food { get; private set; } = Math.Min(RuleConstants.InitialFood, RuleConstants.BaseFoodStorage);
     public int Materials { get; private set; } = RuleConstants.InitialMaterials;
     public int WarehouseCount { get; private set; }
     public bool AttackAlert { get; set; }
@@ -65,6 +65,9 @@ public sealed class RunState
     /// <summary>Tempo acumulado sem alimento. Ao chegar a <see cref="RuleConstants.StarvationSecondsPerMemberLost"/>, um membro morre.</summary>
     public double StarvingSeconds { get; private set; }
 
+    /// <summary>Resto da coleta que ainda não virou unidade inteira (ver StartQuarter).</summary>
+    private int _foragingRemainder;
+
     public event Action QuarterStarted;
 
     /// <summary>Avança o relógio. Não chame durante pausa.</summary>
@@ -73,7 +76,6 @@ public sealed class RunState
         if (delta <= 0) return;
 
         double before = ElapsedSeconds;
-        int dayBefore = DayNumber;
         ElapsedSeconds += delta;
 
         long secondsBefore = (long)before;
@@ -86,10 +88,26 @@ public sealed class RunState
         for (long q = quartersBefore; q < quartersAfter; q++)
             StartQuarter();
 
-        for (int d = dayBefore; d < DayNumber; d++)
-            PayDailyForaging();
-
         AdvanceStarvation(delta);
+
+        _growthTimer += delta;
+        while (_growthTimer >= RuleConstants.GrowthIntervalSeconds)
+        {
+            _growthTimer -= RuleConstants.GrowthIntervalSeconds;
+            Grow();
+        }
+    }
+
+    /// <summary>Tempo acumulado até o próximo crescimento da população (ver <see cref="RuleConstants.GrowthIntervalSeconds"/>).</summary>
+    private double _growthTimer;
+
+    /// <summary>Cresce a população em 10%, para baixo, com mínimo de 1 membro novo. Nada acontece sem membros.</summary>
+    private void Grow()
+    {
+        if (Members <= 0) return;
+        int add = Math.Max(1, Members * RuleConstants.GrowthPercent / 100);
+        Members += add;
+        RecomputeRoster();
     }
 
     /// <summary>Remove membros (usado pelo debug e, no futuro, por mortes).</summary>
@@ -121,6 +139,9 @@ public sealed class RunState
     /// <summary>Capacidade de armazenamento de materiais: 20, mais 20 por armazém construído.</summary>
     public int StorageCapacity => RuleConstants.BaseStorage + WarehouseCount * RuleConstants.StoragePerWarehouse;
 
+    /// <summary>Capacidade de armazenamento de alimento: 80 base, mais 20 por armazém construído.</summary>
+    public int FoodCapacity => RuleConstants.BaseFoodStorage + WarehouseCount * RuleConstants.StoragePerWarehouse;
+
     /// <summary>
     /// Adiciona materiais coletados, limitados à capacidade. O excedente se perde.
     /// Valores negativos são ignorados.
@@ -135,7 +156,7 @@ public sealed class RunState
     public void AddFood(int amount)
     {
         if (amount <= 0) return;
-        Food = Math.Min(StorageCapacity, Food + amount);
+        Food = Math.Min(FoodCapacity, Food + amount);
     }
 
     /// <summary>
@@ -195,19 +216,17 @@ public sealed class RunState
         ChiefDied?.Invoke(cause);
     }
 
-    /// <summary>Coleta do dia: cada coletor acha alimento e materiais (mesmo rendimento). Limitado à capacidade.</summary>
-    private void PayDailyForaging()
-    {
-        int gain = Roster.Foragers * RuleConstants.ForagingPerForagerPerDay;
-        AddFood(gain);
-        AddMaterials(gain);
-    }
-
     private void StartQuarter()
     {
         RecomputeRoster();
-        // Consumo por quarto (GDD seção 5). A coleta é paga por dia, em PayDailyForaging.
-        Food = Math.Max(0, Food - FoodCostPerQuarter);
+        // Coleta e consumo do quarto no mesmo saldo (GDD seção 5): a comida achada conta no mesmo dia,
+        // e o que passa do teto se perde.
+        // Coleta de 5 por dia dividida em 4 quartos: o resto (5 não divide por 4) vai para o quarto seguinte.
+        int total = Roster.Foragers * RuleConstants.ForagingPerForagerPerDay + _foragingRemainder;
+        int gain = total / RuleConstants.QuartersPerDay;
+        _foragingRemainder = total % RuleConstants.QuartersPerDay;
+        Food = Math.Clamp(Food + gain - FoodCostPerQuarter, 0, FoodCapacity);
+        AddMaterials(gain);
 
         // Cansaço do chefe: 6 quartos sem entrar na oca matam (CharacterNeeds).
         if (ChiefNeeds.IsAlive)
