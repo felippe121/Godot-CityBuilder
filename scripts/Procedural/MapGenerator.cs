@@ -159,11 +159,11 @@ public static class MapGenerator
                 if (TryPlaceStartingOca(map, spawn + new Vector2I(dx, dy))) return;
     }
 
-    /// <summary>A oca inicial é um Dormitório pronto, igual a qualquer outra oca: todos podem dormir nela.</summary>
+    /// <summary>A oca inicial é a oca grande, já pronta: todos podem dormir nela.</summary>
     private static bool TryPlaceStartingOca(MapData map, Vector2I anchor)
     {
         if (!FootprintWalkable(map, anchor, MapData.OcaFootprint)) return false;
-        if (!map.Place(BuildKind.Dormitory, anchor)) return false;
+        if (!map.Place(BuildKind.LargeDormitory, anchor)) return false;
         map.Advance(BuildCatalog.BuildSeconds);
         return true;
     }

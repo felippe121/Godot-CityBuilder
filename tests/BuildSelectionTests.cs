@@ -85,14 +85,15 @@ public class BuildSelectionTests
     }
 
     [Fact]
-    public void CostsFollowUserAdjustmentsAndFootprintIsOcaSizeExceptFence()
+    public void CostsFollowUserAdjustmentsAndFootprintIsTwoByTwoExceptOcaGrandeAndFence()
     {
         Assert.Equal(40, BuildCatalog.CostOf(BuildKind.Dormitory));
         Assert.Equal(80, BuildCatalog.CostOf(BuildKind.LargeDormitory));
         Assert.Equal(20, BuildCatalog.CostOf(BuildKind.Warehouse));
         Assert.Equal(10, BuildCatalog.CostOf(BuildKind.Campfire));
         Assert.Equal(10, BuildCatalog.CostOf(BuildKind.Fence));
-        Assert.Equal((3, 2), BuildCatalog.Footprint(BuildKind.Dormitory));
+        Assert.Equal((2, 2), BuildCatalog.Footprint(BuildKind.Dormitory));
+        Assert.Equal((3, 2), BuildCatalog.Footprint(BuildKind.LargeDormitory));
         Assert.Equal((1, 2), BuildCatalog.Footprint(BuildKind.Fence));
         Assert.Equal((2, 1), BuildCatalog.Footprint(BuildKind.FenceHorizontal));
     }

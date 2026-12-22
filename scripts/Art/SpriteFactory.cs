@@ -586,6 +586,7 @@ public static class SpriteFactory
     public static Texture2D Construction(BuildKind kind) => kind switch
     {
         BuildKind.Dormitory => GetOrCreate("dormitory", BuildDormitory),
+        BuildKind.LargeDormitory => Oca(),
         BuildKind.Warehouse => GetOrCreate("warehouse", BuildWarehouse),
         BuildKind.Campfire => GetOrCreate("campfire", BuildCampfire),
         BuildKind.FenceHorizontal => GetOrCreate("fence_h", BuildFenceHorizontal),
