@@ -1,0 +1,109 @@
+using CityBuilder.Systems;
+using Xunit;
+
+namespace CityBuilder.Tests;
+
+public class BuildSelectionTests
+{
+    [Fact]
+    public void NothingSelectedAtStart()
+    {
+        var selection = new BuildSelection();
+
+        Assert.Null(selection.Selected);
+    }
+
+    [Fact]
+    public void PressingKindSelectsIt()
+    {
+        var selection = new BuildSelection();
+
+        selection.Press(BuildKind.Warehouse);
+
+        Assert.Equal(BuildKind.Warehouse, selection.Selected);
+    }
+
+    [Fact]
+    public void PressingSameKindAgainDeselects()
+    {
+        var selection = new BuildSelection();
+        selection.Press(BuildKind.Dormitory);
+
+        selection.Press(BuildKind.Dormitory);
+
+        Assert.Null(selection.Selected);
+    }
+
+    [Fact]
+    public void PressingDifferentKindSwitches()
+    {
+        var selection = new BuildSelection();
+        selection.Press(BuildKind.Dormitory);
+
+        selection.Press(BuildKind.Fence);
+
+        Assert.Equal(BuildKind.Fence, selection.Selected);
+    }
+
+    [Fact]
+    public void DeselectClearsSelection()
+    {
+        var selection = new BuildSelection();
+        selection.Press(BuildKind.Campfire);
+
+        selection.Deselect();
+
+        Assert.Null(selection.Selected);
+    }
+
+    [Fact]
+    public void KeyLettersMapToKinds()
+    {
+        Assert.Equal(BuildKind.Dormitory, BuildCatalog.FromKeyLetter('Q'));
+        Assert.Equal(BuildKind.Warehouse, BuildCatalog.FromKeyLetter('W'));
+        Assert.Equal(BuildKind.Campfire, BuildCatalog.FromKeyLetter('E'));
+        Assert.Equal(BuildKind.Fence, BuildCatalog.FromKeyLetter('R'));
+    }
+
+    [Fact]
+    public void KeyMappingIsCaseInsensitiveAndRejectsOtherKeys()
+    {
+        Assert.Equal(BuildKind.Dormitory, BuildCatalog.FromKeyLetter('q'));
+        Assert.Null(BuildCatalog.FromKeyLetter('A'));
+        Assert.Null(BuildCatalog.FromKeyLetter('1'));
+    }
+
+    [Fact]
+    public void EachKindHasItsKeyLetterRoundTrip()
+    {
+        foreach (BuildKind kind in System.Enum.GetValues<BuildKind>())
+        {
+            // A cerca horizontal divide a tecla R com a vertical: entra pelo ciclo, não pela tecla.
+            if (kind == BuildKind.FenceHorizontal) continue;
+            Assert.Equal(kind, BuildCatalog.FromKeyLetter(BuildCatalog.KeyLetter(kind)));
+        }
+    }
+
+    [Fact]
+    public void CostIsTenAndFootprintIsTwoByTwoExceptFence()
+    {
+        Assert.Equal(10, BuildCatalog.Cost);
+        Assert.Equal((2, 2), BuildCatalog.Footprint(BuildKind.Dormitory));
+        Assert.Equal((1, 2), BuildCatalog.Footprint(BuildKind.Fence));
+        Assert.Equal((2, 1), BuildCatalog.Footprint(BuildKind.FenceHorizontal));
+    }
+
+    [Fact]
+    public void RKeyCyclesVerticalHorizontalAndNone()
+    {
+        var selection = new BuildSelection();
+        selection.Press(BuildKind.Fence);
+        Assert.Equal(BuildKind.Fence, selection.Selected);
+        selection.Press(BuildKind.Fence);
+        Assert.Equal(BuildKind.FenceHorizontal, selection.Selected);
+        selection.Press(BuildKind.Fence);
+        Assert.Null(selection.Selected);
+        selection.Press(BuildKind.Fence);
+        Assert.Equal(BuildKind.Fence, selection.Selected);
+    }
+}

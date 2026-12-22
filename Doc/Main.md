@@ -36,6 +36,7 @@
 - Cada **2 quartos** formam um período: dia ou noite. Os períodos alternam.
 - Cada personagem executa **1 atividade por quarto**.
 - Atividades: descanso, caça, vigia, construção, coleta/busca de materiais.
+- **As atividades são definidas automaticamente pelo jogo.** O jogador não escolhe quem fica de plantão, quando, nem quem sai para exploração ou coleta.
 
 ### Efeitos do dia e da noite
 - **Dia:** animais grandes ficam mais ativos; animais pequenos ficam escondidos; grandes predadores têm **100% de chance** de aparecer.
@@ -46,6 +47,8 @@
 - Não possuem atributos (força, velocidade etc.).
 - Consomem 1 unidade de alimento por quarto. Cada personagem gera 1 de consumo.
 - **Descanso:** custa 1 quarto. O personagem precisa dormir; quem não descansa morre.
+- **Preguiçosos:** **10% da população** são preguiçosos e **não trabalham**: não são designados como vigias nem saem para coletar. Arredondamento para baixo (assumido, ver Pendências).
+- **Automático:** vigias noturnos e coleta de comida são designados pela IA da tribo. Quem não é vigia pode sair para coletar comida.
 - **Cansaço:** construir cansa, e personagens cansados precisam descansar.
 - **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia).
 - **Morte por velhice:** após **200 dias** de vida.
@@ -65,12 +68,16 @@
 | Construção | Custo | Tempo | Função |
 |---|---|---|---|
 | Dormitório | 10 materiais | 2 dias (2 min) | Abrigo e descanso |
-| Armazém | 10 materiais | 2 dias (2 min) | Armazenar alimento; exige 1 guarda |
+| Armazém | 10 materiais | 2 dias (2 min) | Armazenar alimento; exige 2 vigias noturnos |
 | Fogueira | 10 materiais | 2 dias (2 min) | Ilumina a noite; reduz em 30% a chance de invasão de animais |
 | Cerca | 10 materiais | 2 dias (2 min) | Proteção contra animais |
 
 ### Armazém e guarda
-- Cada armazém precisa de **1 guarda**.
+- Cada armazém tem **2 vigias** designados automaticamente durante a noite.
+- Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
+- Os armazéns são preenchidos na ordem de construção.
+- Quem não é vigia e não é preguiçoso pode sair para coletar comida.
+- Regra de guarda para predadores (seção 8): ver Pendências sobre o que conta como "com guarda".
 
 ### Cerca
 - Durabilidade: 1 ponto.
@@ -94,9 +101,16 @@
 
 ## 10. Interface e controles
 - **Controles:** mouse e teclado.
-- **Movimentação:** o jogador anda pelo mapa com o personagem (chefe), com câmera parecida com Warcraft.
+- **Movimentação:** o chefe é movido com o **mouse**: clique direito define o destino e o chefe segue até lá. As **setas** do teclado também movem o chefe diretamente. A câmera segue o chefe, parecida com Warcraft.
+- **Clique esquerdo:** reservado para colocar construções (ver abaixo).
+- **Construção:** cada construção da seção 7 tem uma tecla: **Q** Dormitório, **W** Armazém, **E** Fogueira, **R** Cerca.
+  - A tecla **R** faz um ciclo: cerca vertical (1 × 2 células), depois cerca horizontal (2 × 1 células), depois sem seleção.
+  - Apertar a tecla seleciona a construção, que aparece presa ao cursor como prévia.
+  - Clicar em uma célula válida coloca a construção.
+  - Apertar a mesma tecla de novo, ou clicar de novo sem colocar, desmarca a seleção.
+  - Apertar outra tecla troca a construção selecionada.
 - **Telas:**
-  - Intro com a logo do estúdio (`Doc/Logo-Scorpion.png`).
+  - Intro: vinheta SCORPIUS de 5 s (assets em `assets/intro/scorpius/`). Qualquer tecla ou clique pula.
   - Menu principal com apenas o botão Start.
   - Tela de pausa.
   - Tela de game over.
@@ -129,4 +143,9 @@
 - **Contato amigável** com outras tribos: removido. Só existem conflitos.
 
 ## Pendências
-Nenhuma pendência aberta no momento.
+Perguntas em aberto, levantadas após a revisão de controles e automação:
+1. **Preguiçosos:** respondido: 10% da população, não trabalham. Em aberto: consomem alimento normalmente? Arredondamento de 10% (assumido: para baixo).
+2. **Vigias:** respondido: 2 por armazém; com membros insuficientes, 1; sem membros para 1, nenhum. Em aberto: na seção 8, "com guarda" vale para qualquer vigia ou só para armazém com 2?
+3. **Mouse:** respondido: o mouse continua como antes, com clique direito para mover o chefe.
+4. **Tamanho das construções:** respondido: placeholder de 2 × 2 para todas.
+5. **Materiais iniciais:** respondido: 0 por enquanto.

@@ -1,4 +1,5 @@
 using System;
+using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts.State;
 
@@ -10,7 +11,13 @@ public sealed class RunState
 {
     public int Members { get; private set; } = RuleConstants.InitialMembers;
     public int Food { get; private set; } = RuleConstants.InitialFood;
+    public int Materials { get; private set; } = RuleConstants.InitialMaterials;
+    public int WarehouseCount { get; private set; }
     public bool AttackAlert { get; set; }
+
+    /// <summary>Designação de vigias e coletores, recalculada ao mudar armazéns ou a cada quarto (GDD §4, §7).</summary>
+    public GuardRoster.Result Roster { get; private set; } =
+        GuardRoster.Compute(0, RuleConstants.InitialMembers - RuleConstants.InitialMembers * RuleConstants.LazyPercent / 100);
 
     /// <summary>Tempo de jogo decorrido em segundos (só avança sem pausa).</summary>
     public double ElapsedSeconds { get; private set; }
@@ -57,12 +64,50 @@ public sealed class RunState
     public void RemoveMembers(int amount)
     {
         Members = Math.Max(0, Members - amount);
+        RecomputeRoster();
+    }
+
+    /// <summary>Define a quantidade de armazéns construídos (nunca negativa) e recalcula os vigias.</summary>
+    public void SetWarehouseCount(int count)
+    {
+        WarehouseCount = Math.Max(0, count);
+        RecomputeRoster();
+    }
+
+    /// <summary>Tenta gastar materiais. Retorna false e não altera nada se não houver saldo ou se o valor for negativo.</summary>
+    public bool TrySpendMaterials(int amount)
+    {
+        if (amount < 0 || Materials < amount)
+        {
+            return false;
+        }
+
+        Materials -= amount;
+        return true;
+    }
+
+    /// <summary>Adiciona materiais coletados. Valores negativos são ignorados.</summary>
+    public void AddMaterials(int amount)
+    {
+        if (amount <= 0) return;
+        Materials += amount;
+    }
+
+    private void RecomputeRoster()
+    {
+        // Preguiçosos (GDD §5) não entram na escala de vigias nem na coleta.
+        int lazy = Members * RuleConstants.LazyPercent / 100;
+        Roster = GuardRoster.Compute(WarehouseCount, Members - lazy);
     }
 
     private void StartQuarter()
     {
         // Consumo de 1 alimento por membro a cada quarto (GDD seção 5).
         Food = Math.Max(0, Food - FoodCostPerQuarter);
+        RecomputeRoster();
+        // Busca de materiais (GDD §6): cada forrageiro que busca gera 1 material por quarto.
+        // Decisão provisória: o GDD não diz a taxa; confirmar.
+        AddMaterials(Roster.Foragers);
         QuarterStarted?.Invoke();
     }
 }

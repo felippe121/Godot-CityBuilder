@@ -30,13 +30,16 @@ public static class VisualReport
         int total = 0, off = 0;
 
         int w = frame.GetWidth(), h = frame.GetHeight();
+        // A área do HUD escala com a tela (320x180 base; 1920x1080 = fator 6).
+        int k = Math.Max(1, w / 320);
+        var hud = new Rect2I(HudArea.Position * k, HudArea.Size * k);
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
             {
                 Color c = frame.GetPixel(x, y);
                 if (c.A < 0.99f) continue;
-                if (HudArea.HasPoint(new Vector2I(x, y))) continue;
+                if (hud.HasPoint(new Vector2I(x, y))) continue;
                 int key = Pack(c);
                 total++;
                 used[key] = used.GetValueOrDefault(key) + 1;

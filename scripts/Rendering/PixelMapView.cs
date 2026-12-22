@@ -4,18 +4,35 @@ using Godot;
 using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Procedural;
 using CityBuilder.Scripts.World;
+using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts.Rendering;
 
 /// <summary>
 /// Desenha o mapa em pixel art, grade ortogonal (vista de cima), com névoa de exploração.
 /// Resolução interna de 320x180, tiles de 16 px, ampliação nearest neighbor (projeto).
-/// Câmera segue o chefe (estilo Warcraft); clique direito move o chefe.
+/// Câmera segue o chefe (estilo Warcraft); clique direito define o destino do chefe.
+/// Teclas Q/W/E/R selecionam uma construção; clique esquerdo numa célula válida a coloca (GDD §10).
 /// </summary>
 public partial class PixelMapView : Control
 {
     /// <summary>Tamanho de uma célula em pixels da resolução interna.</summary>
     public const int TilePx = 16;
+
+    /// <summary>
+    /// Escala inteira da tela em relação à resolução interna 320x180 (calculada na abertura;
+    /// 1920x1080 = 6). Usada para alinhar o movimento ao pixel da tela.
+    /// </summary>
+    private float _screenScale = 6f;
+
+    /// <summary>Disparado quando o jogador clica numa célula válida com construção selecionada.
+    /// Main cobra o custo e, se pagou, chama <see cref="CommitPlacement"/>.</summary>
+    public event Action<BuildKind, Vector2I> ConstructionPlaced;
+
+    /// <summary>Construção selecionada (null = nenhuma), para o HUD.</summary>
+    public BuildKind? SelectedKind => _selection.Selected;
+
+    private readonly BuildSelection _selection = new();
 
     // TODO: raio de visão não está no GDD. Valor de teste (7,5) mantido até a definição em GDD.
     private const float VisionRadius = 7.5f;
@@ -83,6 +100,10 @@ public partial class PixelMapView : Control
     {
         MouseFilter = MouseFilterEnum.Stop;
         ClipContents = true;
+
+        // Escala inteira real da janela (ver window/stretch/scale_mode="integer" no project.godot).
+        Vector2I win = DisplayServer.WindowGetSize();
+        _screenScale = Math.Max(1, Math.Min(win.X / 320, win.Y / 180));
     }
 
     public void LoadMap(MapData map, Vector2I spawn)
@@ -91,8 +112,18 @@ public partial class PixelMapView : Control
         _explored = new bool[map.Width, map.Height];
         _chief = new Chief(spawn);
         _cameraWorld = _chief.Position * TilePx;
+        _selection.Deselect();
         Reveal();
         QueueRedraw();
+    }
+
+    /// <summary>Efetiva a colocação já paga por Main. Desmarca a seleção só se der certo.</summary>
+    public bool CommitPlacement(BuildKind kind, Vector2I anchor)
+    {
+        if (_map == null || !_map.Place(kind, anchor)) return false;
+        _selection.Deselect();
+        QueueRedraw();
+        return true;
     }
 
     public override void _Process(double delta)
@@ -100,6 +131,7 @@ public partial class PixelMapView : Control
         if (_map == null || _chief == null) return;
 
         _chief.Step(_map, ReadKeyboardDirection(), (float)delta);
+        _map.Advance((float)delta);
         Reveal();
 
         Vector2 target = _chief.Position * TilePx;
@@ -112,16 +144,75 @@ public partial class PixelMapView : Control
     public override void _GuiInput(InputEvent e)
     {
         if (_map == null || _chief == null) return;
-        if (e is InputEventMouseButton mb && mb.Pressed && mb.ButtonIndex == MouseButton.Right)
+        if (e is not InputEventMouseButton mb || !mb.Pressed) return;
+
+        // Clique direito: o chefe anda até a célula (mesmo com construção selecionada).
+        if (mb.ButtonIndex == MouseButton.Right)
         {
-            // Tela local -> mundo -> célula. Usa a mesma câmera (arredondada) do desenho.
-            Vector2 world = mb.Position - Size / 2 + CameraPixel();
-            var cell = new Vector2I(
-                Mathf.FloorToInt(world.X / TilePx),
-                Mathf.FloorToInt(world.Y / TilePx));
-            _chief.SetTarget(_map, cell);
+            _chief.SetTarget(_map, ScreenToCell(mb.Position));
             AcceptEvent();
+            return;
         }
+
+        // Clique esquerdo: só serve para colocar construção.
+        if (mb.ButtonIndex != MouseButton.Left) return;
+        if (_selection.Selected is BuildKind kind)
+        {
+            Vector2I cell = ScreenToCell(mb.Position);
+            // Célula válida: coloca. Inválida: só desmarca, sem mover o chefe.
+            if (IsPlaceable(kind, cell))
+                ConstructionPlaced?.Invoke(kind, cell);
+            else
+                _selection.Deselect();
+            QueueRedraw();
+        }
+        AcceptEvent();
+    }
+
+    /// <summary>Teclas Q/W/E/R selecionam (ou desmarcam, ou trocam) a construção (GDD §10).</summary>
+    public override void _UnhandledInput(InputEvent e)
+    {
+        // Só com o mundo visível (fora de menus e intro).
+        if (_map == null || !IsVisibleInTree()) return;
+        if (e is not InputEventKey key || !key.Pressed || key.Echo) return;
+
+        char? letter = key.Keycode switch
+        {
+            Key.Q => 'Q',
+            Key.W => 'W',
+            Key.E => 'E',
+            Key.R => 'R',
+            _ => null,
+        };
+        if (letter is not char l) return;
+        if (BuildCatalog.FromKeyLetter(l) is not BuildKind kind) return;
+
+        _selection.Press(kind);
+        GetViewport().SetInputAsHandled();
+        QueueRedraw();
+    }
+
+    /// <summary>Tela local -> mundo -> célula. Usa a mesma câmera (arredondada) do desenho.</summary>
+    private Vector2I ScreenToCell(Vector2 local)
+    {
+        Vector2 world = local - Size / 2 + CameraPixel();
+        return new Vector2I(
+            Mathf.FloorToInt(world.X / TilePx),
+            Mathf.FloorToInt(world.Y / TilePx));
+    }
+
+    /// <summary>Válida para colocar: regras do mapa e sem cobrir a caixa do chefe.</summary>
+    private bool IsPlaceable(BuildKind kind, Vector2I anchor)
+    {
+        if (!_map.CanPlace(kind, anchor)) return false;
+
+        (int w, int h) = BuildCatalog.Footprint(kind);
+        foreach (Vector2I c in _chief.BoxCells())
+        {
+            if (c.X >= anchor.X && c.X < anchor.X + w && c.Y >= anchor.Y && c.Y < anchor.Y + h)
+                return false;
+        }
+        return true;
     }
 
     public override void _Draw()
@@ -146,6 +237,13 @@ public partial class PixelMapView : Control
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++)
                 DrawTerrainCell(new Vector2I(x, y), offset);
+
+        // Construções do jogador ficam no chão: desenhadas antes dos objetos.
+        foreach (MapData.Structure s in _map.Structures)
+        {
+            Vector2 topLeft = new Vector2(s.Anchor.X * TilePx, s.Anchor.Y * TilePx) + offset;
+            DrawConstruction(s, Round(topLeft));
+        }
 
         // Passagem 2: objetos ordenados pela base. A árvore cresce para cima (16x24) mas
         // sua base fica na própria célula, então a varredura usa as mesmas células visíveis.
@@ -208,6 +306,41 @@ public partial class PixelMapView : Control
             else
                 DrawTexture(s.Tex, s.Pos, s.Tint);
         }
+
+        // Prévia: construção selecionada presa ao cursor. Verde da paleta se válida, contorno escuro se não.
+        if (_selection.Selected is BuildKind preview && new Rect2(Vector2.Zero, Size).HasPoint(GetLocalMousePosition()))
+        {
+            Vector2I cell = ScreenToCell(GetLocalMousePosition());
+            bool ok = IsPlaceable(preview, cell);
+            Vector2 p = new Vector2(cell.X * TilePx, cell.Y * TilePx) + offset;
+            // Prévia: sprite translúcido; cinza quando a posição não é válida.
+            Color tint = ok ? new Color(1f, 1f, 1f, PreviewAlpha) : new Color(0.45f, 0.45f, 0.45f, PreviewAlpha);
+            DrawTexture(SpriteFactory.Construction(preview), Round(p), tint);
+        }
+    }
+
+    /// <summary>Opacidade da prévia de construção.</summary>
+    private const float PreviewAlpha = 0.55f;
+
+    /// <summary>
+    /// Sprite da construção. Pronta: sprite inteiro. Em obra: a arte aparece de baixo para cima
+    /// conforme o progresso (GDD §7: 2 min de obra).
+    /// </summary>
+    private void DrawConstruction(MapData.Structure s, Vector2 pos)
+    {
+        Texture2D tex = SpriteFactory.Construction(s.Kind);
+        Vector2 size = tex.GetSize();
+        if (s.IsBuilt)
+        {
+            DrawTexture(tex, pos);
+            return;
+        }
+
+        float shown = size.Y * (s.Progress / BuildCatalog.BuildSeconds);
+        if (shown <= 0f) return;
+        DrawTextureRectRegion(tex,
+            new Rect2(pos.X, pos.Y + size.Y - shown, size.X, shown),
+            new Rect2(0, size.Y - shown, size.X, shown));
     }
 
     /// <summary>Desenha o terreno de uma célula, ou névoa se ela não foi explorada.</summary>
@@ -306,9 +439,14 @@ public partial class PixelMapView : Control
     }
 
     /// <summary>Câmera em pixels inteiros: evita que o mapa trema ao andar.</summary>
-    private Vector2 CameraPixel() => new(Mathf.Round(_cameraWorld.X), Mathf.Round(_cameraWorld.Y));
+    private Vector2 CameraPixel() => Round(_cameraWorld);
 
-    private static Vector2 Round(Vector2 v) => new(Mathf.Round(v.X), Mathf.Round(v.Y));
+    /// <summary>
+    /// Arredonda para o pixel da TELA (1/ScreenScale de pixel de arte). Com a câmera e os sprites
+    /// na mesma grade fina, o movimento fica suave sem tremer os pixels de arte.
+    /// </summary>
+    private Vector2 Round(Vector2 v) =>
+        new(Mathf.Round(v.X * _screenScale) / _screenScale, Mathf.Round(v.Y * _screenScale) / _screenScale);
 
     private bool IsVisible(Vector2I cell) => IsVisiblePoint(new Vector2(cell.X + 0.5f, cell.Y + 0.5f));
 
@@ -358,13 +496,14 @@ public partial class PixelMapView : Control
         }
     }
 
-    /// <summary>Direção do teclado em grade: x = direita, y = baixo. Normalização fica no Chief.</summary>
+    /// <summary>
+    /// Direção pelas setas em grade: x = direita, y = baixo. Normalização fica no Chief.
+    /// WASD saiu: W é a tecla do Armazém (GDD §10), então não pode também andar.
+    /// </summary>
     private static Vector2 ReadKeyboardDirection()
     {
-        float x = (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right) ? 1f : 0f)
-                - (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left) ? 1f : 0f);
-        float y = (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down) ? 1f : 0f)
-                - (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up) ? 1f : 0f);
+        float x = (Input.IsKeyPressed(Key.Right) ? 1f : 0f) - (Input.IsKeyPressed(Key.Left) ? 1f : 0f);
+        float y = (Input.IsKeyPressed(Key.Down) ? 1f : 0f) - (Input.IsKeyPressed(Key.Up) ? 1f : 0f);
         return new Vector2(x, y);
     }
 }

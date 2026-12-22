@@ -2,16 +2,19 @@ using Godot;
 using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Screens;
 using CityBuilder.Scripts.State;
+using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts.Hud;
 
-/// <summary>HUD sempre visível: membros, alimento, custo por quarto e alerta de ataque.</summary>
+/// <summary>HUD sempre visível: membros, alimento, custo por quarto, materiais, construção selecionada e alerta de ataque.</summary>
 public partial class HudOverlay : CanvasLayer
 {
     private Label _members;
     private Label _food;
     private Label _cost;
     private Label _day;
+    private Label _materials;
+    private Label _build;
     private Label _seed;
     private AlertFrame _alert;
 
@@ -30,11 +33,15 @@ public partial class HudOverlay : CanvasLayer
         _food = UiKit.MakeLabel("", 8, PixelPalette.StrawLight, HorizontalAlignment.Left);
         _cost = UiKit.MakeLabel("", 8, PixelPalette.Straw, HorizontalAlignment.Left);
         _day = UiKit.MakeLabel("", 8, PixelPalette.Straw, HorizontalAlignment.Left);
+        _materials = UiKit.MakeLabel("", 8, PixelPalette.Straw, HorizontalAlignment.Left);
+        _build = UiKit.MakeLabel("", 8, PixelPalette.StrawLight, HorizontalAlignment.Left);
         _seed = UiKit.MakeLabel("", 6, PixelPalette.Wood, HorizontalAlignment.Left);
         box.AddChild(_members);
         box.AddChild(_food);
         box.AddChild(_cost);
         box.AddChild(_day);
+        box.AddChild(_materials);
+        box.AddChild(_build);
         box.AddChild(_seed);
 
         _alert = new AlertFrame { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -47,12 +54,17 @@ public partial class HudOverlay : CanvasLayer
         _seed.Text = $"Semente: {seed}";
     }
 
-    public void Refresh(RunState run)
+    /// <param name="selected">Construção selecionada (null = nenhuma).</param>
+    public void Refresh(RunState run, BuildKind? selected)
     {
         _members.Text = $"Membros: {run.Members}";
         _food.Text = $"Alimento: {run.Food}";
         _cost.Text = $"Custo por quarto: {run.FoodCostPerQuarter} (quarto {run.QuarterOfDay}/{RuleConstants.QuartersPerDay})";
         _day.Text = $"Dia {run.DayNumber}";
+        _materials.Text = $"Materiais: {run.Materials}";
+        _build.Text = selected is BuildKind kind
+            ? $"Construindo: {BuildCatalog.Name(kind)} ({BuildCatalog.Cost} materiais)"
+            : "";
         _alert.Visible = run.AttackAlert;
     }
 }

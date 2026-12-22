@@ -6,6 +6,7 @@ using CityBuilder.Scripts.Rendering;
 using CityBuilder.Scripts.Screens;
 using CityBuilder.Scripts.State;
 using CityBuilder.Scripts.Tools;
+using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts;
 
@@ -26,6 +27,7 @@ public partial class Main : Control
     private Control _screen;
     private Mode _mode;
     private RunState _run;
+    private MapData _map;
     private float _alertTimer;
 
     private long _finalSeconds;
@@ -43,6 +45,7 @@ public partial class Main : Control
         _hud = GetNode<HudOverlay>("Hud");
         _world.ProcessMode = ProcessModeEnum.Pausable;
         _hud.ProcessMode = ProcessModeEnum.Pausable;
+        _world.ConstructionPlaced += OnConstructionPlaced;
 
         _screenLayer = new CanvasLayer { Layer = 10, ProcessMode = ProcessModeEnum.Always };
         AddChild(_screenLayer);
@@ -69,6 +72,24 @@ public partial class Main : Control
 
     private static string ReadVisualCheckArg() => ReadArg("--visual-check=");
 
+    /// <summary>Só para a verificação visual: coloca uma construção de cada tipo perto do chefe, já concluída.</summary>
+    private void PlaceDemoConstructions()
+    {
+        foreach (BuildKind kind in Enum.GetValues<BuildKind>())
+        {
+            bool placed = false;
+            for (int r = 3; r < 12 && !placed; r++)
+            for (int x = -r; x <= r && !placed; x++)
+            for (int y = -r; y <= r && !placed; y++)
+            {
+                var anchor = new Vector2I(_map.Spawn.X + x, _map.Spawn.Y + y);
+                if (!_map.CanPlace(kind, anchor)) continue;
+                placed = _world.CommitPlacement(kind, anchor);
+            }
+        }
+        _map.Advance(BuildCatalog.BuildSeconds);
+    }
+
     private static string ReadArg(string prefix)
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
@@ -93,6 +114,7 @@ public partial class Main : Control
     private async void RunVisualCheck(string path)
     {
         StartRunWithSeed(VisualReport.FixedSeed);
+        PlaceDemoConstructions();
         for (int i = 0; i < VisualReport.WarmupFrames; i++)
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
@@ -100,8 +122,12 @@ public partial class Main : Control
         frame.SavePng(path);
         GD.Print(VisualReport.Analyze(frame));
 
-        frame.Resize(frame.GetWidth() * 6, frame.GetHeight() * 6, Image.Interpolation.Nearest);
-        frame.SavePng(System.IO.Path.ChangeExtension(path, ".x6.png"));
+        // Com a tela em 1920x1080 (canvas_items) a captura já sai ampliada; só amplia se vier em 320x180.
+        if (frame.GetWidth() == 320)
+        {
+            frame.Resize(frame.GetWidth() * 6, frame.GetHeight() * 6, Image.Interpolation.Nearest);
+            frame.SavePng(System.IO.Path.ChangeExtension(path, ".x6.png"));
+        }
         GetTree().Quit();
     }
 
@@ -110,6 +136,7 @@ public partial class Main : Control
         if (_mode != Mode.Playing) return;
 
         _run.Tick(delta);
+        UpdateWarehouses();
 
         if (_alertTimer > 0)
         {
@@ -117,7 +144,7 @@ public partial class Main : Control
             if (_alertTimer <= 0) _run.AttackAlert = false;
         }
 
-        _hud.Refresh(_run);
+        _hud.Refresh(_run, _world.SelectedKind);
 
         if (_run.IsGameOver) EndRun();
     }
@@ -150,6 +177,32 @@ public partial class Main : Control
         }
     }
 
+    /// <summary>
+    /// Cobra a construção antes de colocar. Sem material, cancela: a seleção continua
+    /// no mapa. A validação de terreno já foi feita por PixelMapView.
+    /// </summary>
+    private void OnConstructionPlaced(BuildKind kind, Vector2I anchor)
+    {
+        if (_mode != Mode.Playing || _run == null) return;
+        if (!_run.TrySpendMaterials(BuildCatalog.Cost)) return;
+        if (!_world.CommitPlacement(kind, anchor))
+        {
+            // Não colocou (ex.: chefe ocupando a área): devolve o material gasto.
+            _run.AddMaterials(BuildCatalog.Cost);
+            return;
+        }
+
+    }
+
+    /// <summary>Armazéns prontos (não em obra) alimentam a escala de vigias (GDD §7).</summary>
+    private void UpdateWarehouses()
+    {
+        int warehouses = 0;
+        foreach (var s in _map.Structures)
+            if (s.Kind == BuildKind.Warehouse && s.IsBuilt) warehouses++;
+        _run.SetWarehouseCount(warehouses);
+    }
+
     private void ShowIntro()
     {
         _mode = Mode.Intro;
@@ -177,6 +230,7 @@ public partial class Main : Control
 
         _run = new RunState();
         _alertTimer = 0;
+        _map = map;
         _world.LoadMap(map, map.Spawn);
         _hud.SetSeed(seed);
 

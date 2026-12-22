@@ -17,6 +17,17 @@ public static class RuleConstants
     // GDD seção 12: game over com menos de 10 membros.
     public const int MinMembersForGameOver = 10;
 
+    // GDD seção 7: cada armazém exige 2 vigias noturnos designados automaticamente.
+    public const int GuardsPerWarehouse = 2;
+
+    // GDD seção 5: 10% da população são preguiçosos e não trabalham (nem vigiam, nem coletam).
+    // Arredondamento para baixo: assumido aqui, a confirmar no GDD.
+    public const int LazyPercent = 10;
+
+    // GDD seção 6 e 7: materiais são obtidos por coleta (1 por busca) e cada construção custa 10.
+    // TODO: a quantidade inicial de materiais é indefinida no GDD (Pendências 5). Começa em 0.
+    public const int InitialMaterials = 0;
+
     // TODO: população e estoque iniciais não estão no GDD. Valores de teste.
     public const int InitialMembers = 20;
     public const int InitialFood = 100;

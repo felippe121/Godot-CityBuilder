@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using CityBuilder.Scripts.Procedural;
+using CityBuilder.Systems;
 using static CityBuilder.Scripts.Art.PixelPalette;
 
 namespace CityBuilder.Scripts.Art;
@@ -510,6 +511,110 @@ public static class SpriteFactory
     }
 
     // ---------------------------------------------------------------- canvas interno
+
+    /// <summary>
+    /// Construções do jogador (GDD §7). Tamanho = área ocupada em pixels: 2x2 células = 32x32;
+    /// cerca 1x2 células = 16x32. Contorno de 1 px da paleta.
+    /// </summary>
+    public static Texture2D Construction(BuildKind kind) => kind switch
+    {
+        BuildKind.Dormitory => GetOrCreate("dormitory", BuildDormitory),
+        BuildKind.Warehouse => GetOrCreate("warehouse", BuildWarehouse),
+        BuildKind.Campfire => GetOrCreate("campfire", BuildCampfire),
+        BuildKind.FenceHorizontal => GetOrCreate("fence_h", BuildFenceHorizontal),
+        _ => GetOrCreate("fence", BuildFence),
+    };
+
+    private static Image BuildFenceHorizontal()
+    {
+        var c = new PixelCanvas(32, 16);
+        // Dois postes nas pontas e duas travessas.
+        c.Rect(2, 3, 4, 14, Wood);
+        c.Rect(27, 3, 29, 14, Wood);
+        c.Rect(1, 6, 30, 8, Wood);
+        c.Rect(1, 11, 30, 13, Wood);
+        c.AddOutline(Outline);
+        return c.ToImage();
+    }
+
+    private static Image BuildDormitory()
+    {
+        var c = new PixelCanvas(32, 32);
+        // Telhado de palha: meia elipse com listras.
+        for (int y = 2; y <= 14; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                float dx = (x + 0.5f - 16f) / 14f;
+                float dy = (y + 0.5f - 15f) / 13f;
+                if (dy <= 0f && dx * dx + dy * dy <= 1f)
+                    c.Set(x, y, y % 4 == 2 ? StrawLight : Straw);
+            }
+        }
+        // Paredes de madeira, porta escura e base de pedra.
+        c.Rect(4, 15, 27, 27, Wood);
+        c.Rect(13, 20, 18, 27, Outline);
+        c.Rect(2, 28, 29, 29, Stone);
+        c.AddOutline(Outline);
+        return c.ToImage();
+    }
+
+    private static Image BuildWarehouse()
+    {
+        var c = new PixelCanvas(32, 32);
+        // Telhado de duas águas, em palha.
+        for (int y = 2; y <= 9; y++)
+        {
+            int half = 1 + (y - 2) * 2;
+            c.Rect(16 - half, y, 15 + half, y, y % 3 == 0 ? StrawLight : Straw);
+        }
+        // Parede de pedra com tábuas de madeira e porta grande.
+        c.Rect(3, 10, 28, 29, Stone);
+        for (int y = 13; y <= 28; y += 5)
+            c.Rect(3, y, 28, y, Wood);
+        c.Rect(12, 20, 19, 29, Outline);
+        c.AddOutline(Outline);
+        return c.ToImage();
+    }
+
+    private static Image BuildCampfire()
+    {
+        var c = new PixelCanvas(32, 32);
+        // Anel de pedra em perspectiva, com o centro escuro.
+        for (int y = 18; y <= 29; y++)
+        {
+            for (int x = 0; x < 32; x++)
+            {
+                float dx = (x + 0.5f - 16f) / 13f;
+                float dy = (y + 0.5f - 24f) / 6f;
+                if (dx * dx + dy * dy <= 1f) c.Set(x, y, Stone);
+            }
+        }
+        c.Rect(7, 22, 24, 25, Outline);
+        // Toras cruzadas.
+        c.Rect(8, 24, 23, 25, Wood);
+        // Chama: pontas de palha, mais larga embaixo.
+        for (int y = 6; y <= 21; y++)
+        {
+            float t = (y - 6) / 15f;
+            int half = 1 + (int)(4.5f * (1f - t));
+            c.Rect(16 - half, y, 15 + half, y, y < 13 ? StrawLight : Straw);
+        }
+        c.AddOutline(Outline);
+        return c.ToImage();
+    }
+
+    private static Image BuildFence()
+    {
+        var c = new PixelCanvas(16, 32);
+        // Dois postes e duas travessas.
+        c.Rect(2, 4, 4, 29, Wood);
+        c.Rect(11, 4, 13, 29, Wood);
+        c.Rect(1, 10, 14, 12, Wood);
+        c.Rect(1, 20, 14, 22, Wood);
+        c.AddOutline(Outline);
+        return c.ToImage();
+    }
 
     /// <summary>Canvas de pixels opcionais, convertido para Image no final.</summary>
     private sealed class PixelCanvas

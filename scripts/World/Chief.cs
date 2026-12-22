@@ -7,7 +7,7 @@ namespace CityBuilder.Scripts.World;
 
 /// <summary>
 /// Chefe do jogador. Posição contínua em coordenadas de grade (célula = floor).
-/// Anda por teclado (direção de grade, ortogonal) ou por caminho gerado por clique direito.
+/// Anda por setas (direção de grade, ortogonal) ou por caminho gerado por clique direito.
 /// </summary>
 public sealed class Chief
 {
@@ -35,6 +35,16 @@ public sealed class Chief
     /// <summary>Meia largura da caixa de colisão do chefe, em células (sprite 16 px = 1 célula).</summary>
     private const float HalfBox = 0.4f;
 
+    /// <summary>Células tocadas pelos cantos da caixa do chefe (para não colocar construção sobre ele).</summary>
+    public IEnumerable<Vector2I> BoxCells()
+    {
+        foreach (float sx in new[] { -HalfBox, HalfBox })
+            foreach (float sy in new[] { -HalfBox, HalfBox })
+                yield return new Vector2I(
+                    Mathf.FloorToInt(Position.X + sx),
+                    Mathf.FloorToInt(Position.Y + sy));
+    }
+
     /// <summary>
     /// Avança um quadro. O teclado já vem em coordenadas de grade (x = direita, y = baixo),
     /// então o movimento é direto, sem transformação. A direção é normalizada (velocidade
@@ -60,6 +70,13 @@ public sealed class Chief
         if (!IsMoving) return;
 
         Vector2I next = _path[_pathIndex];
+        // Uma construção pode ter sido colocada na rota: se a célula não é mais livre, o caminho é cancelado.
+        if (!map.IsWalkable(next))
+        {
+            _path.Clear();
+            _pathIndex = 0;
+            return;
+        }
         var target = new Vector2(next.X + 0.5f, next.Y + 0.5f);
         Vector2 toTarget = target - Position;
         float dist = toTarget.Length();
