@@ -90,6 +90,8 @@ public static class BuildCatalog
     {
         BuildKind.Fence => (1, 2),
         BuildKind.FenceHorizontal => (2, 1),
+        // Oca: tamanho antigo (3x2), igual à oca inicial com maior capacidade.
+        BuildKind.Dormitory => (3, 2),
         _ => (FootprintWidth, FootprintHeight),
     };
 }

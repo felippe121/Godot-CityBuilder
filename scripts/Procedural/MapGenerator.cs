@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CityBuilder.Systems;
 using Godot;
 
 namespace CityBuilder.Scripts.Procedural;
@@ -148,11 +149,23 @@ public static class MapGenerator
 
         foreach (Vector2I offset in offsets)
         {
-            Vector2I anchor = spawn + offset;
-            if (!FootprintWalkable(map, anchor, MapData.OcaFootprint)) continue;
-            map.AddBuilding(anchor, MapData.OcaFootprint);
-            return;
+            if (TryPlaceStartingOca(map, spawn + offset)) return;
         }
+
+        // Nenhum deslocamento preferido coube: procura qualquer área livre perto do spawn.
+        // Toda partida começa com uma oca, para que todos possam dormir.
+        for (int dy = -10; dy <= 10; dy++)
+            for (int dx = -10; dx <= 10; dx++)
+                if (TryPlaceStartingOca(map, spawn + new Vector2I(dx, dy))) return;
+    }
+
+    /// <summary>A oca inicial é um Dormitório pronto, igual a qualquer outra oca: todos podem dormir nela.</summary>
+    private static bool TryPlaceStartingOca(MapData map, Vector2I anchor)
+    {
+        if (!FootprintWalkable(map, anchor, MapData.OcaFootprint)) return false;
+        if (!map.Place(BuildKind.Dormitory, anchor)) return false;
+        map.Advance(BuildCatalog.BuildSeconds);
+        return true;
     }
 
     private static bool FootprintWalkable(MapData map, Vector2I anchor, Vector2I size)

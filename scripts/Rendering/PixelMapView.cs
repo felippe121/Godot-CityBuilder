@@ -136,8 +136,7 @@ public partial class PixelMapView : Control
         MapData.Structure? shelter = ShelterAt(cell);
         if (shelter is null) return false;
         (int sw, int sh) = BuildCatalog.Footprint(shelter.Kind);
-        _chief.RestIn(_map, shelter.Anchor, sw, sh);
-        return true;
+        return _chief.RestIn(_map, shelter.Anchor, sw, sh);
     }
 
     /// <summary>Mensagem curta para o HUD (ex.: tempo restante de uma oca em obra).</summary>
@@ -274,7 +273,8 @@ public partial class PixelMapView : Control
             if (shelter is not null)
             {
                 (int sw, int sh) = BuildCatalog.Footprint(shelter.Kind);
-                _chief.RestIn(_map, shelter.Anchor, sw, sh);
+                if (!_chief.RestIn(_map, shelter.Anchor, sw, sh))
+                    InfoRequested?.Invoke("Oca sem entrada livre para o chefe");
             }
             else
             {

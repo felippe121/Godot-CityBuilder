@@ -46,21 +46,25 @@ public sealed class Chief
     /// Manda o chefe descansar na oca (clique direito em cima dela): anda até a faixa ao redor da oca
     /// e entra quando chega. Não faz nada se a oca não tem nenhuma entrada livre.
     /// </summary>
-    public void RestIn(MapData map, Vector2I anchor, int w, int h)
+    /// <returns>false se nenhuma entrada da oca é alcançável (o chefe não anda).</returns>
+    public bool RestIn(MapData map, Vector2I anchor, int w, int h)
     {
+        // Escolhe a primeira entrada que o chefe consegue alcançar. Uma entrada isolada (água, outra
+        // construção) não serve: antes, o chefe ficava parado sem aviso.
         for (int x = anchor.X - 1; x <= anchor.X + w; x++)
             for (int y = anchor.Y - 1; y <= anchor.Y + h; y++)
             {
                 var c = new Vector2I(x, y);
-                if (IsNextTo(c, anchor, w, h) && map.IsPassable(c))
-                {
-                    SetTarget(map, c);
-                    _restAnchor = anchor;
-                    _restW = w;
-                    _restH = h;
-                    return;
-                }
+                if (!IsNextTo(c, anchor, w, h) || !map.IsPassable(c)) continue;
+                if (c != Cell && PathFinder.FindPath(map, Cell, c).Count == 0) continue;
+
+                SetTarget(map, c);
+                _restAnchor = anchor;
+                _restW = w;
+                _restH = h;
+                return true;
             }
+        return false;
     }
 
     private static bool IsNextTo(Vector2I c, Vector2I anchor, int w, int h) =>
