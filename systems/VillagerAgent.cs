@@ -99,7 +99,7 @@ public sealed class VillagerAgent
         if (_path.Count == 0) return;
 
         Vector2I next = _path.Peek();
-        if (!map.IsWalkable(next))
+        if (!map.IsPassable(next))
         {
             ClearPath();
             return;

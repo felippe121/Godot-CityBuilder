@@ -50,7 +50,7 @@ public class VillageSimulationTests
         Assert.Equal(2, guards.Count);
         foreach (VillagerAgent guard in guards)
         {
-            Assert.True(map.IsWalkable(guard.Cell));
+            Assert.True(map.IsPassable(guard.Cell));
             if (!guard.HasPath)
                 Assert.True(InBox(guard.Cell, box), $"vigia parado fora da patrulha em {guard.Cell}");
         }
@@ -114,7 +114,7 @@ public class VillageSimulationTests
 
         // Continua patrulhando dentro da área e sem sair da célula caminhável.
         Assert.Equal(VillagerActivity.Guard, guard.Activity);
-        Assert.True(map.IsWalkable(guard.Cell));
+        Assert.True(map.IsPassable(guard.Cell));
         if (!guard.HasPath)
             Assert.True(InBox(guard.Cell, box), $"vigia fora da patrulha: {guard.Cell}");
     }

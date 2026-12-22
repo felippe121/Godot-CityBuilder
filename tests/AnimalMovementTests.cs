@@ -89,19 +89,19 @@ public class AnimalMovementTests
     }
 
     [Fact]
-    public void IsWalkableStillBlocksTreesForChiefAndMembers()
+    public void TreesAreNotBlockingForPeopleButStillBlockPlacement()
     {
         var map = new MapData(12, 12, 1);
         map.Terrain[3, 2] = TerrainType.Tree;
 
-        Assert.False(map.IsWalkable(new Vector2I(3, 2)));
+        Assert.False(map.IsWalkable(new Vector2I(3, 2)), "árvore continua impedindo construir");
+        Assert.True(map.IsPassable(new Vector2I(3, 2)), "árvore não bloqueia passagem de pessoas");
         Assert.True(map.IsAnimalWalkable(new Vector2I(3, 2)));
     }
 
     [Fact]
-    public void ChiefColliderStillStopsAtTrees()
+    public void ChiefWalksThroughTrees()
     {
-        // Regressão: a colisão do chefe (BodyMover com MapData) continua parando na árvore.
         var map = new MapData(10, 10, 1);
         map.Terrain[3, 2] = TerrainType.Tree;
 
@@ -109,13 +109,13 @@ public class AnimalMovementTests
         for (int i = 0; i < 30; i++)
             p = BodyMover.Move(map, p, Vector2.Right * Step);
 
-        Assert.True(p.X + BodyMover.HalfBox < 3f + 1e-3f, $"chefe atravessou a árvore: X={p.X}");
+        Assert.True(p.X > 5f, $"chefe travou na árvore: X={p.X}");
     }
 
     [Fact]
-    public void VillagerPathThroughATreeIsDroppedAndNotWalked()
+    public void VillagerWalksThroughATree()
     {
-        // Regressão: membro usa IsWalkable, então o próximo passo sobre árvore descarta o caminho.
+        // Membros passam sobre árvores: o caminho não é descartado.
         var map = new MapData(10, 10, 1);
         map.Terrain[3, 2] = TerrainType.Tree;
 
@@ -124,8 +124,7 @@ public class AnimalMovementTests
 
         agent.Step(map, 3f, 0.5f);
 
-        Assert.False(agent.HasPath);
-        Assert.Equal(2.5f, agent.Position.X, 4);
-        Assert.Equal(2.5f, agent.Position.Y, 4);
+        Assert.True(agent.HasPath);
+        Assert.True(agent.Position.X > 2.5f, $"membro não andou: X={agent.Position.X}");
     }
 }

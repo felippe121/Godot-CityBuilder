@@ -30,7 +30,7 @@ public static class BodyMover
     {
         int blocked = 0;
         foreach (Vector2I cell in BoxCells(center))
-            if (!map.IsWalkable(cell)) blocked++;
+            if (!map.IsPassable(cell)) blocked++;
         return blocked;
     }
 

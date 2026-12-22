@@ -14,6 +14,13 @@ public static class RuleConstants
     // GDD seção 5: cada personagem consome 1 alimento por quarto.
     public const int FoodPerMemberPerQuarter = 1;
 
+    // Coleta (ajuste do usuário por áudio): cada coletor acha 2 de alimento por dia procurado, e o mesmo
+    // rendimento vale para materiais. Pago no início de cada dia.
+    public const int ForagingPerForagerPerDay = 2;
+
+    // Fome: sem alimento, um membro morre a cada 2 dias (ciclos de 60 s). Ajuste do usuário por áudio.
+    public const double StarvationSecondsPerMemberLost = 2 * DayDurationSeconds;
+
     // GDD seção 12: game over com menos de 10 membros.
     public const int MinMembersForGameOver = 10;
 

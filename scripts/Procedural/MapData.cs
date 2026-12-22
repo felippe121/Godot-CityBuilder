@@ -59,7 +59,7 @@ public sealed class MapData
     /// <summary>Célula ocupada por construção (bloqueia caminho e movimento).</summary>
     public bool IsBuildingCell(Vector2I cell) => _buildingCells.Contains(cell);
 
-    /// <summary>Chefe e pathfinding podem entrar: sem água, árvore, oca ou construção do jogador.</summary>
+    /// <summary>Terreno onde se pode construir: sem água, árvore, oca ou construção do jogador.</summary>
     public bool IsWalkable(Vector2I cell) =>
         InBounds(cell)
         && Terrain[cell.X, cell.Y] is not (TerrainType.Water or TerrainType.Tree)
@@ -67,14 +67,17 @@ public sealed class MapData
         && !_structureCells.Contains(cell);
 
     /// <summary>
-    /// Animais podem entrar: igual ao chefe, mas árvore NÃO bloqueia (passam por entre e sobre elas).
+    /// Chefe, membros e pathfinding podem passar: árvore NÃO bloqueia (passam por entre e sobre elas).
     /// Continuam bloqueados por água, oca e construção do jogador.
     /// </summary>
-    public bool IsAnimalWalkable(Vector2I cell) =>
+    public bool IsPassable(Vector2I cell) =>
         InBounds(cell)
         && Terrain[cell.X, cell.Y] is not TerrainType.Water
         && !_buildingCells.Contains(cell)
         && !_structureCells.Contains(cell);
+
+    /// <summary>Animais podem entrar: o mesmo que <see cref="IsPassable"/>.</summary>
+    public bool IsAnimalWalkable(Vector2I cell) => IsPassable(cell);
 
     /// <summary>Construção colocada pelo jogador: tipo e âncora (canto superior esquerdo).</summary>
     public sealed record Structure(BuildKind Kind, Vector2I Anchor, float Progress = 0f)

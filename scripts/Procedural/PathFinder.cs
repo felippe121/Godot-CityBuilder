@@ -16,7 +16,7 @@ public static class PathFinder
     public static List<Vector2I> FindPath(MapData map, Vector2I start, Vector2I goal)
     {
         var path = new List<Vector2I>();
-        if (!map.IsWalkable(goal) || start == goal) return path;
+        if (!map.IsPassable(goal) || start == goal) return path;
 
         var open = new PriorityQueue<Vector2I, double>();
         var cameFrom = new Dictionary<Vector2I, Vector2I>();
@@ -40,11 +40,11 @@ public static class PathFinder
             foreach (Vector2I d in Neighbors)
             {
                 var next = current + d;
-                if (!map.IsWalkable(next)) continue;
+                if (!map.IsPassable(next)) continue;
                 // Sem atravessar quina de obstáculo na diagonal.
                 if (d.X != 0 && d.Y != 0 &&
-                    (!map.IsWalkable(new Vector2I(current.X + d.X, current.Y)) ||
-                     !map.IsWalkable(new Vector2I(current.X, current.Y + d.Y))))
+                    (!map.IsPassable(new Vector2I(current.X + d.X, current.Y)) ||
+                     !map.IsPassable(new Vector2I(current.X, current.Y + d.Y))))
                     continue;
 
                 double stepCost = d.X != 0 && d.Y != 0 ? Math.Sqrt(2) : 1;

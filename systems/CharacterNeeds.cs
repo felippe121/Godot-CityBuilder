@@ -17,6 +17,7 @@ public enum DeathCause
     None,
     Sleep,
     OldAge,
+    Hunger,
 }
 
 /// <summary>
@@ -32,6 +33,12 @@ public sealed class CharacterNeeds
     public DeathCause DeathCause { get; private set; } = DeathCause.None;
 
     public bool IsAlive => DeathCause == DeathCause.None;
+
+    /// <summary>Mata por causa externa (ex.: fome do chefe). Não faz nada se já estiver morto.</summary>
+    public void Kill(DeathCause cause)
+    {
+        if (IsAlive && cause != DeathCause.None) DeathCause = cause;
+    }
 
     /// <summary>Consumo de alimento da tribo por quarto: 1 por membro vivo.</summary>
     public static int FoodConsumedPerQuarter(int livingMembers) =>

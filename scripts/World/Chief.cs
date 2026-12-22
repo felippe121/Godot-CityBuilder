@@ -52,7 +52,7 @@ public sealed class Chief
             for (int y = anchor.Y - 1; y <= anchor.Y + h; y++)
             {
                 var c = new Vector2I(x, y);
-                if (IsNextTo(c, anchor, w, h) && map.IsWalkable(c))
+                if (IsNextTo(c, anchor, w, h) && map.IsPassable(c))
                 {
                     SetTarget(map, c);
                     _restAnchor = anchor;
@@ -108,7 +108,7 @@ public sealed class Chief
 
         Vector2I next = _path[_pathIndex];
         // Uma construção pode ter sido colocada na rota: se a célula não é mais livre, o caminho é cancelado.
-        if (!map.IsWalkable(next))
+        if (!map.IsPassable(next))
         {
             _path.Clear();
             _pathIndex = 0;

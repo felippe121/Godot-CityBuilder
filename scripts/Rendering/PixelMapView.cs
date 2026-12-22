@@ -62,6 +62,7 @@ public partial class PixelMapView : Control
     private MapData _map;
     private bool[,] _explored;
     private Chief _chief;
+    private Vector2I _spawn;
     // Simulação da vila (membros). Lida a cada quadro em _Draw; o objeto muda sozinho.
     private VillageSimulation? _village;
     // Simulação dos animais e onças (posição viva). Lida a cada quadro em _Draw, como a da vila.
@@ -125,10 +126,23 @@ public partial class PixelMapView : Control
         _screenScale = Math.Max(1, Math.Min(win.X / 320, win.Y / 180));
     }
 
+    /// <summary>Verdadeiro enquanto o chefe está dentro de uma oca (descansando).</summary>
+    public bool ChiefInShelter => _chief != null && _chief.InShelter;
+
+    /// <summary>Coloca um chefe novo no spawn (depois que o anterior morreu).</summary>
+    public void RespawnChief()
+    {
+        if (_map == null) return;
+        _chief = new Chief(_spawn);
+        _cameraWorld = _chief.Position * TilePx;
+        QueueRedraw();
+    }
+
     public void LoadMap(MapData map, Vector2I spawn)
     {
         _map = map;
         _explored = new bool[map.Width, map.Height];
+        _spawn = spawn;
         _chief = new Chief(spawn);
         _cameraWorld = _chief.Position * TilePx;
         _selection.Deselect();

@@ -49,14 +49,14 @@ public class AnimalBehaviorValidationTests
     }
 
     [Fact]
-    public void BlockedCornersCountsWaterOnlyForAnimals()
+    public void BlockedCornersCountsOnlyWaterForEveryoneNow()
     {
         var map = OpenMap(4);
         map.Terrain[0, 0] = TerrainType.Water;
         map.Terrain[1, 0] = TerrainType.Tree;
 
         // Centro (1,1): cantos em (0,0) água, (1,0) árvore, (0,1) e (1,1) livres.
-        Assert.Equal(2, BodyMover.BlockedCorners(map, new Vector2(1f, 1f)));                 // chefe/membros: árvore bloqueia
+        Assert.Equal(1, BodyMover.BlockedCorners(map, new Vector2(1f, 1f)));                 // chefe/membros: só água (árvore não bloqueia)
         Assert.Equal(1, BodyMover.BlockedCorners(map.IsAnimalWalkable, new Vector2(1f, 1f))); // animal: só água
     }
 

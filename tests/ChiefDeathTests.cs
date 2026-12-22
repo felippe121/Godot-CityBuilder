@@ -1,0 +1,49 @@
+using CityBuilder.Scripts.State;
+using CityBuilder.Systems;
+using Xunit;
+
+namespace CityBuilder.Tests;
+
+public class ChiefDeathTests
+{
+    [Fact]
+    public void ChiefWhoNeverRestsDiesOfSleepAndWithNoFoodTheRunEnds()
+    {
+        var run = new RunState();
+        DeathCause? cause = null;
+        run.ChiefDied += c => cause = c;
+
+        // 6 quartos (90 s) sem descanso. Ao 6º quarto a comida já está zerada, então não há como trocar o chefe.
+        run.Tick(6 * RuleConstants.SecondsPerQuarter);
+
+        Assert.Equal(DeathCause.Sleep, cause);
+        Assert.True(run.ChiefLost);
+        Assert.True(run.IsGameOver);
+    }
+
+    [Fact]
+    public void ChiefResting_inShelterEachQuarterDoesNotDie()
+    {
+        var run = new RunState();
+        run.ChiefResting = true;
+
+        run.Tick(6 * RuleConstants.SecondsPerQuarter);
+
+        Assert.True(run.ChiefNeeds.IsAlive);
+        Assert.False(run.ChiefLost);
+    }
+
+    [Fact]
+    public void HungerKillsTheChiefWhenNoFoodIsLeftToReplaceIt()
+    {
+        var run = new RunState();
+        DeathCause? cause = null;
+        run.ChiefDied += c => cause = c;
+        run.LoseFood(run.Food);
+
+        run.AdvanceStarvation(RuleConstants.StarvationSecondsPerMemberLost);
+
+        Assert.Equal(DeathCause.Hunger, cause);
+        Assert.True(run.ChiefLost);
+    }
+}

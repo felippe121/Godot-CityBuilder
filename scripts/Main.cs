@@ -151,6 +151,9 @@ public partial class Main : Control
         double offBase = VisualHelpers.OffPaletteRatio(baseFrame);
         // Sprites de personagem e texto usam cores fora da paleta fixa; o limite acompanha o estado atual.
         Check("paleta_base", offBase <= 0.05, $"fora_da_paleta={offBase:0.0000}");
+        // A barra do HUD tem que caber em 320 px lógicos mesmo com o texto de construção mais longo.
+        float barWidth = _hud.WidestBarWidth();
+        Check("barra_cabe", barWidth <= 320f, $"largura={barWidth:0.0} de 320");
 
         // 2. Obra em andamento: a área da construção deve aparecer marcada (contorno escuro).
         Vector2I? warehouseAnchor = FindFreeAnchor(BuildKind.Warehouse);
@@ -247,6 +250,7 @@ public partial class Main : Control
         // Debug: o tempo do jogo pode andar em dobro (botão "Velocidade"). Não afeta a tela nem o relógio real.
         double delta = frameDelta * _timeScale;
 
+        _run.ChiefResting = _world.ChiefInShelter;
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
         _animals.Update(_map, _run, _village, (float)delta);
@@ -309,10 +313,11 @@ public partial class Main : Control
 
     }
 
-    /// <summary>Debug: alterna a velocidade do tempo entre x1 e x2.</summary>
+    /// <summary>Debug: velocidade do tempo em x1, x2, x4, x8, x16 e de volta a x1.</summary>
     private void OnDebugSpeedToggled()
     {
-        _timeScale = _timeScale > 1f ? 1f : 2f;
+        // Debug: dobra a velocidade (2, 4, 8, 16) e volta ao tempo normal.
+        _timeScale = _timeScale >= 16f ? 1f : _timeScale * 2f;
         _hud.SetSpeedLabel(_timeScale);
     }
 
@@ -369,6 +374,7 @@ public partial class Main : Control
         MapData map = MapGenerator.Generate(seed, new MapConfig());
 
         _run = new RunState();
+        _run.ChiefDied += _ => _world.RespawnChief();
         _alertTimer = 0;
         _map = map;
         _world.LoadMap(map, map.Spawn);

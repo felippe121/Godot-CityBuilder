@@ -17,7 +17,7 @@ public static class VisualReport
     public const int WarmupFrames = 30;
 
     // Área do HUD (texto antisserrilhado do sistema): fora da checagem de paleta.
-    private static readonly Rect2I HudArea = new(0, 0, 120, 70);
+    private static readonly Rect2I HudArea = new(0, 0, 320, 28); // barra do topo (HudOverlay.BarHeight)
 
     // Cor de alerta de ataque: exceção declarada da paleta (AlertFrame).
     private static readonly Color AlertRed = PixelPalette.FromHex("B3261E");

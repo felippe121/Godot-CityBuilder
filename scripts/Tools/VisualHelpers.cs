@@ -8,7 +8,7 @@ public static class VisualHelpers
 {
     // Área do HUD (rótulos, botões de debug, semente), em coordenadas de 320x180. Maior que a de VisualReport
     // porque os botões de debug ficam abaixo dos rótulos.
-    private static readonly Rect2I HudArea = new(0, 0, 130, 120);
+    private static readonly Rect2I HudArea = new(0, 0, 320, 28); // barra do topo (HudOverlay.BarHeight)
 
     /// <summary>
     /// Quantos pontos do perímetro de <paramref name="logical"/> (coordenadas lógicas 320x180) têm a cor exata,
@@ -46,7 +46,7 @@ public static class VisualHelpers
     {
         int w = frame.GetWidth(), h = frame.GetHeight();
         int k = System.Math.Max(1, w / 320);
-        return new Rect2I(HudArea.Size.X * k, 0, w - HudArea.Size.X * k, h);
+        return new Rect2I(0, HudArea.Size.Y * k, w, h - HudArea.Size.Y * k);
     }
 
     /// <summary>Quantos pixels opacos da tela, fora da área do HUD, não são cores da paleta (0..1).</summary>

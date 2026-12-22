@@ -186,7 +186,7 @@ public sealed class VillageSimulation
                 {
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
                     var c = new Vector2I(origin.X + dx, origin.Y + dy);
-                    if (!excluded(c) && map.IsWalkable(c)) return c;
+                    if (!excluded(c) && map.IsPassable(c)) return c;
                 }
         return null;
     }
@@ -241,7 +241,7 @@ public sealed class VillageSimulation
             for (int y = s.Anchor.Y - 1; y <= s.Anchor.Y + s.H; y++)
             {
                 var cell = new Vector2I(x, y);
-                if (IsNextToShelter(cell, s) && map.IsWalkable(cell)) return cell;
+                if (IsNextToShelter(cell, s) && map.IsPassable(cell)) return cell;
             }
         return null;
     }
@@ -272,7 +272,7 @@ public sealed class VillageSimulation
         for (int attempt = 0; attempt < TargetAttempts; attempt++)
         {
             var target = new Vector2I(origin.X + _rng.Next(-IdleRadius, IdleRadius + 1), origin.Y + _rng.Next(-IdleRadius, IdleRadius + 1));
-            if (target == origin || !map.IsWalkable(target)) continue;
+            if (target == origin || !map.IsPassable(target)) continue;
             List<Vector2I> path = PathFinder.FindPath(map, origin, target);
             if (path.Count == 0) continue;
             agent.SetPath(path);
@@ -287,7 +287,7 @@ public sealed class VillageSimulation
         List<Vector2I>? found = null;
 
         (int X, int Y)? target = VillageRules.ChooseForagingTarget(
-            (x, y) => map.IsWalkable(new Vector2I(x, y)),
+            (x, y) => map.IsPassable(new Vector2I(x, y)),
             (x, y) =>
             {
                 if (!VillageRules.IsFarEnoughToWander(x, y, origin.X, origin.Y)) return false;
@@ -325,7 +325,7 @@ public sealed class VillageSimulation
         List<Vector2I>? found = null;
 
         (int X, int Y)? target = VillageRules.ChooseTargetInBox(
-            (x, y) => map.IsWalkable(new Vector2I(x, y)),
+            (x, y) => map.IsPassable(new Vector2I(x, y)),
             (x, y) =>
             {
                 if (!VillageRules.IsFarEnoughToWander(x, y, origin.X, origin.Y)) return false;
