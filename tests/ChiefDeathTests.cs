@@ -46,4 +46,20 @@ public class ChiefDeathTests
         Assert.Equal(DeathCause.Hunger, cause);
         Assert.True(run.ChiefLost);
     }
+
+    [Fact]
+    public void PredatorKillingChiefIsReplacedWhileFoodLasts()
+    {
+        var run = new RunState();
+        DeathCause? cause = null;
+        run.ChiefDied += c => cause = c;
+        int foodBefore = run.Food;
+
+        run.KillChief(DeathCause.Predator);
+
+        Assert.Equal(DeathCause.Predator, cause);
+        Assert.False(run.ChiefLost);
+        Assert.True(run.ChiefNeeds.IsAlive);
+        Assert.Equal(foodBefore - 5, run.Food);
+    }
 }

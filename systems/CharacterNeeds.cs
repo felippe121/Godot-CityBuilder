@@ -18,6 +18,7 @@ public enum DeathCause
     Sleep,
     OldAge,
     Hunger,
+    Predator,
 }
 
 /// <summary>

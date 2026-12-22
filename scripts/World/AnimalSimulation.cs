@@ -71,6 +71,14 @@ public sealed class AnimalSimulation
     /// <summary>Alcance da caça: o membro com coleta precisa passar a até esta distância (células).</summary>
     public const float HuntReachCells = 1f;
 
+    /// <summary>Predador a até esta distância do chefe (fora da oca) pode matá-lo a cada quarto.</summary>
+    public const float ChiefPredatorReachCells = 1.5f;
+
+    /// <summary>
+    /// Chance por quarto de o predador matar o chefe nessa situação (ajuste do usuário por áudio, ver Doc/Main.md).
+    /// </summary>
+    public const double ChiefPredatorKillChance = 0.10;
+
     /// <summary>Tempo (s) até um animal caçado reaparecer num lugar novo, para o mapa não esvaziar.</summary>
     public const float RespawnDelaySeconds = 10f;
 
@@ -124,7 +132,8 @@ public sealed class AnimalSimulation
     /// Avança os animais e resolve caça (membros com coleta) e invasão (predadores perto de construções).
     /// Chamada a cada quadro, junto de <c>VillageSimulation.Update</c>.
     /// </summary>
-    public void Update(MapData map, RunState run, VillageSimulation village, float delta)
+    public void Update(MapData map, RunState run, VillageSimulation village, float delta,
+        Vector2 chiefPosition = default, bool chiefInShelter = true)
     {
         bool night = VillageRules.IsNight(run.QuarterOfDay);
 
@@ -137,7 +146,7 @@ public sealed class AnimalSimulation
         {
             _quarter = quarter;
             _huntedThisQuarter.Clear();
-            ResolveInvasions(map, run, night);
+            ResolveInvasions(map, run, night, chiefPosition, chiefInShelter);
         }
 
         ProcessHunts(village);
@@ -254,7 +263,7 @@ public sealed class AnimalSimulation
     /// por <see cref="AnimalRules.ResolveInvasion"/>, que sorteia a chance do quarto e, se houver invasão,
     /// resolve cerca, guarda ou roubo. Sem invasão, o resultado vem vazio (nada perdido).
     /// </summary>
-    private void ResolveInvasions(MapData map, RunState run, bool night)
+    private void ResolveInvasions(MapData map, RunState run, bool night, Vector2 chiefPosition, bool chiefInShelter)
     {
         bool campfire = map.Structures.Any(s => s.Kind == BuildKind.Campfire && s.IsBuilt);
 
@@ -270,6 +279,14 @@ public sealed class AnimalSimulation
         foreach (WildAnimal predator in _animals)
         {
             if (predator.Class != AnimalClass.Predator || !predator.IsVisible) continue;
+
+            // Predador perto do chefe, com o chefe fora da oca: pode matá-lo (provisório, ver ChiefPredatorKillChance).
+            if (!chiefInShelter && run.ChiefNeeds.IsAlive
+                && predator.Position.DistanceTo(chiefPosition) <= ChiefPredatorReachCells
+                && _rng.NextDouble() < ChiefPredatorKillChance)
+            {
+                run.KillChief(DeathCause.Predator);
+            }
 
             MapData.Structure? target = StructureInReach(map, predator.Cell);
             if (target is null) continue;

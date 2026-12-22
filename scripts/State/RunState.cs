@@ -42,6 +42,14 @@ public sealed class RunState
     /// <summary>Necessidades do chefe (cansaço). Trocada por um chefe novo quando o atual morre.</summary>
     public CharacterNeeds ChiefNeeds { get; private set; } = new();
 
+    /// <summary>Morte do chefe por causa externa (ex.: predador). Não faz nada se ele já estiver morto.</summary>
+    public void KillChief(DeathCause cause)
+    {
+        if (!ChiefNeeds.IsAlive) return;
+        ChiefNeeds.Kill(cause);
+        ChiefFell(cause);
+    }
+
     /// <summary>Atualizado pela cena a cada quadro: o chefe está dentro de uma oca (descansando)?</summary>
     public bool ChiefResting { get; set; }
 

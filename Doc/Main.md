@@ -51,30 +51,37 @@
 - **Automático:** vigias noturnos e coleta de comida são designados pela IA da tribo. Quem não é vigia pode sair para coletar comida.
 - **Cansaço:** construir cansa, e personagens cansados precisam descansar.
 - **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia).
+- **Fome:** sem alimento, **1 membro morre a cada 2 dias** (120 s) enquanto a comida estiver zerada. Qualquer alimento zera o contador.
 - **Morte por velhice:** após **200 dias** de vida.
 - **Reprodução:** requer comida e abrigo para acontecer, mas não gera custo antes dela. Gestação de **30 dias**, sem gasto extra durante a gestação.
 
 ### Jogador e chefe
 - O jogador comanda a tribo por meio de um **chefe**.
-- Quando o chefe morre, a tribo recebe um novo chefe e **gasta 5 unidades de alimento**.
+- Quando o chefe morre, a tribo recebe um novo chefe no spawn e **gasta 5 unidades de alimento**. Sem alimento para pagar, o jogo acaba.
+- **Causas de morte do chefe:**
+  - **Cansaço:** 6 quartos sem entrar na oca. O chefe descansa com clique direito numa oca construída.
+  - **Fome:** junto com a tribo, a cada período de 2 dias sem comida.
+  - **Predador:** fora da oca e a até 1,5 célula de um predador, há **10% de chance por quarto** (ajuste do usuário por áudio).
 - O jogador também precisa dormir.
 
 ## 6. Recursos
-- **Alimento:** obtido por caça.
+- **Alimento:** obtido por caça e por coleta.
 - **Materiais de construção:** obtidos por coleta/busca.
-  - Cada busca gera 1 material.
+- **Coleta:** cada coletor acha **2 unidades de alimento por dia procurado**, e o mesmo rendimento vale para materiais (ajuste do usuário por áudio). É pago no início de cada dia: com 10 coletores, são 20 de alimento por dia.
+- **Armazenamento:** alimento e materiais têm, cada um, o teto da seção 7.
 
 ## 7. Construções
 | Construção | Custo | Tempo | Função |
 |---|---|---|---|
 | Dormitório | 40 materiais | 2 dias (2 min) | Abrigo e descanso; 10 vagas (o primeiro tem 20) |
 | Oca grande | 80 materiais | 2 dias (2 min) | Abrigo e descanso; 20 vagas. Tecla T |
-| Armazém | 20 materiais | 2 dias (2 min) | Dá +20 de capacidade de materiais; exige 2 vigias noturnos |
+| Armazém | 20 materiais | 2 dias (2 min) | Dá +20 de capacidade de materiais e de alimento; exige 2 vigias noturnos |
 | Fogueira | 10 materiais | 2 dias (2 min) | Ilumina a noite; reduz em 30% a chance de invasão de animais |
 | Cerca | 10 materiais | 2 dias (2 min) | Proteção contra animais |
 
 ### Capacidade de materiais e descanso (ajustes do usuário, por áudio)
-- Sem armazém, cabem **20 materiais**; cada armazém construído soma **20**. O excedente é perdido.
+- Sem armazém, cabem **20 materiais** e **20 de alimento**; cada armazém construído soma **20** a cada um. O excedente é perdido.
+- Alimento inicial: 100 no código, limitado à capacidade (20) sem armazém. Ver Pendências.
 - Descanso à noite exige **vaga numa oca**: o membro fica encostado na oca. Quem não tem vaga **fica sem descanso**.
 - Cerca continua custando **10 materiais**.
 
@@ -83,7 +90,7 @@
 - Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
 - Os armazéns são preenchidos na ordem de construção.
 - Quem não é vigia e não é preguiçoso pode sair para coletar comida. À noite, quem coletava de dia **descansa** no spawn.
-- **Movimento dos membros:** andam com a mesma colisão do chefe (caixa de 0,8 célula, sem atravessar água, árvore ou construção, deslizando ao longo de paredes). Não teleportam. Construção não pode ser colocada sobre um membro, como ocorre com o chefe.
+- **Movimento dos membros:** andam com a mesma colisão do chefe (caixa de 0,8 célula, sem atravessar água, oca ou construção, deslizando ao longo de paredes). **Árvores não bloqueiam pessoas** (chefe e membros passam por elas), mas continuam impedindo construir. Não teleportam. Construção não pode ser colocada sobre um membro, como ocorre com o chefe.
 - Regra de guarda para predadores (seção 8): ver Pendências sobre o que conta como "com guarda".
 
 ### Cerca
@@ -99,6 +106,7 @@
 - Ataque de predador:
   - **Com guarda:** o alimento não é perdido. Com 30% de chance, o guarda é perdido.
   - **Sem guarda:** nenhum membro é perdido, mas o alimento é roubado: perda **garantida de 5%**, podendo chegar a **no máximo 10%**. Arredondamento para baixo (decidido pelo usuário): em estoques pequenos a perda pode ser 0.
+- **Predador e chefe:** fora da oca e a até 1,5 célula de um predador, o chefe pode morrer (10% por quarto). Ver seção 5.
 
 ## 9. Outras tribos e combate
 - Existem apenas conflitos: uma tribo ataca outra.
@@ -108,25 +116,28 @@
 
 ## 10. Interface e controles
 - **Controles:** mouse e teclado.
-- **Movimentação:** o chefe é movido com o **mouse**: clique direito define o destino e o chefe segue até lá. As **setas** do teclado também movem o chefe diretamente. A câmera segue o chefe, parecida com Warcraft.
+- **Movimentação:** o chefe é movido com o **mouse**: clique direito define o destino e o chefe segue até lá. As **setas** do teclado também movem o chefe diretamente. A câmera segue o chefe, parecida com Warcraft. **Clique direito numa oca construída** manda o chefe entrar nela para descansar.
 - **Clique esquerdo:** reservado para colocar construções (ver abaixo).
-- **Construção:** cada construção da seção 7 tem uma tecla: **Q** Dormitório, **W** Armazém, **E** Fogueira, **R** Cerca.
+- **Construção:** cada construção da seção 7 tem uma tecla: **Q** Dormitório, **T** Oca grande, **W** Armazém, **E** Fogueira, **R** Cerca.
   - A tecla **R** faz um ciclo: cerca vertical (1 × 2 células), depois cerca horizontal (2 × 1 células), depois sem seleção.
   - Apertar a tecla seleciona a construção, que aparece presa ao cursor como prévia.
   - Clicar em uma célula válida coloca a construção.
   - Apertar a mesma tecla de novo, ou clicar de novo sem colocar, desmarca a seleção.
   - Apertar outra tecla troca a construção selecionada.
+- **Debug (só em build de debug):** botão de velocidade do tempo (x1, x2, x4, x8, x16 e volta a x1); botão de concluir obras; F8 (alerta de ataque); F10 (remove 1 membro). Os botões não pegam o foco do teclado.
 - **Telas:**
   - Intro: vinheta SCORPIUS de 5 s (assets em `assets/intro/scorpius/`). Qualquer tecla ou clique pula.
   - Menu principal com apenas o botão Start.
   - Tela de pausa.
   - Tela de game over.
   - Ranking.
-- **HUD (sempre visível):**
-  - número de membros;
-  - estoque de alimento;
-  - custo de alimento por fração do dia;
+- **HUD (sempre visível), em barra no topo da tela, no estilo Age of Empires:**
+  - Linha 1: dia e quarto, número de membros, alimento (com o consumo por quarto) e materiais (estoque/capacidade).
+  - Linha 2: construção selecionada à esquerda; semente e, em build de debug, os botões de debug à direita.
+  - Textos usam uma paleta de interface própria, separada da paleta do mundo (ver Pendências).
   - alerta de ataque: borda da tela fica vermelha durante ataques.
+- **Obra em construção** aparece com o contorno da área desde o início.
+- Ao colocar uma construção, quem estiver na área é empurrado para fora.
 
 ## 11. Pontuação e ranking
 - Pontuação = **total de segundos sobrevividos + soma da população ao longo da partida**.
@@ -135,6 +146,7 @@
 
 ## 12. Game over
 - Ocorre quando a tribo tem **menos de 10 membros**.
+- Ou quando o chefe morre e a tribo não tem **5 de alimento** para trocá-lo (ver seção 5).
 
 ## 13. Escopo do MVP
 - Interações e exploração.
@@ -160,3 +172,9 @@ Perguntas em aberto, levantadas após a revisão de controles e automação:
 7. **Predadores: dia × noite (em aberto):** a seção 4 diz "dia: 100% de chance de aparecer" e "noite: maior chance de aparecer", o que é ambíguo. Assumido: predador de dia aparece sempre (chance de aparecer = 1.0); a chance de invasão (ataque) segue o item 6. Em aberto: qual é a chance de aparecer à noite, já que o valor diurno é 100%?
 8. **Chance de sucesso da caça (assumido):** por quarto de caça, Pequeno 0.50, Grande 0.30, Predador 0.10 (`GameConstants.HuntSuccessChance*`). O GDD não define.
 9. **Rendimento da caça (assumido):** alimento por caça bem-sucedida, proporcional ao tamanho: Pequeno 1, Grande 3, Predador 5 (`GameConstants.HuntFoodYield*`). O GDD só diz "proporcional ao tamanho".
+10. **Chance de o predador matar o chefe (respondido por áudio):** 10% por quarto, só fora da oca e a até 1,5 célula de um predador (`AnimalSimulation.ChiefPredatorKillChance`).
+11. **Morte do chefe por fome e cansaço (assumido):** fome mata o chefe junto com a tribo a cada período de 2 dias sem comida; cansaço, após 6 quartos sem entrar na oca. Os gatilhos vieram do usuário por áudio; o detalhe (fome matar o chefe a cada período, e não só uma vez) é uma escolha do agente.
+12. **Alimento inicial (assumido):** 100 no código (`GameConstants.InitialFood`), limitado à capacidade (20) sem armazém. O GDD não define.
+13. **Coleta de comida e materiais (respondido por áudio):** cada coletor acha 2 por dia procurado, e materiais têm o mesmo rendimento. A caça segue com os valores dos itens 8 e 9.
+14. **Paleta da interface (assumido):** textos e barra do HUD usam `HudPalette` (cores escolhidas pelo agente, fora da paleta do mundo da seção 2). Em aberto: o usuário quer outras cores?
+15. **Comida e materiais (respondido por áudio):** cada um tem o próprio teto, igual à capacidade de materiais da seção 7.

@@ -126,6 +126,9 @@ public partial class PixelMapView : Control
         _screenScale = Math.Max(1, Math.Min(win.X / 320, win.Y / 180));
     }
 
+    /// <summary>Posição do chefe em células (para a simulação de animais).</summary>
+    public Vector2 ChiefPosition => _chief?.Position ?? Vector2.Zero;
+
     /// <summary>Verdadeiro enquanto o chefe está dentro de uma oca (descansando).</summary>
     public bool ChiefInShelter => _chief != null && _chief.InShelter;
 

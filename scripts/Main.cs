@@ -253,7 +253,7 @@ public partial class Main : Control
         _run.ChiefResting = _world.ChiefInShelter;
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
-        _animals.Update(_map, _run, _village, (float)delta);
+        _animals.Update(_map, _run, _village, (float)delta, _world.ChiefPosition, _world.ChiefInShelter);
         UpdateWarehouses();
 
         if (_alertTimer > 0)
