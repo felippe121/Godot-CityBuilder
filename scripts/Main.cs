@@ -258,7 +258,7 @@ public partial class Main : Control
         double delta = frameDelta * _timeScale;
 
         _run.ChiefResting = _world.ChiefInShelter;
-        _world.ShelterHighlight = VillageRules.IsNight(_run.QuarterOfDay);
+        _world.IsNight = VillageRules.IsNight(_run.QuarterOfDay);
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
         _animals.Update(_map, _run, _village, (float)delta, _world.ChiefPosition, _world.ChiefInShelter);

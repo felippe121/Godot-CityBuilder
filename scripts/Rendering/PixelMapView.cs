@@ -143,8 +143,8 @@ public partial class PixelMapView : Control
     /// <summary>Mensagem curta para o HUD (ex.: tempo restante de uma oca em obra).</summary>
     public event Action<string>? InfoRequested;
 
-    /// <summary>Liga o destaque pulsante das ocas construídas (a cena liga à noite).</summary>
-    public bool ShelterHighlight { get; set; }
+    /// <summary>Noite: escurece o mundo e faz as ocas construídas piscarem (a cena liga à noite).</summary>
+    public bool IsNight { get; set; }
 
     /// <summary>Posição do chefe em células (para a simulação de animais).</summary>
     public Vector2 ChiefPosition => _chief?.Position ?? Vector2.Zero;
@@ -234,8 +234,20 @@ public partial class PixelMapView : Control
         float t = 1f - Mathf.Exp(-CameraFollowSpeed * (float)delta);
         _cameraWorld = _cameraWorld.Lerp(target, t);
 
+        // Noite: o mundo escurece aos poucos (tom azulado), e clareia de volta de dia.
+        _nightLevel = Mathf.MoveToward(_nightLevel, IsNight ? 1f : 0f, (float)delta * NightFadePerSecond);
+        Modulate = Colors.White.Lerp(NightTint, _nightLevel);
+
         QueueRedraw();
     }
+
+    /// <summary>Velocidade do escurecimento (1 = a noite inteira em 1 s).</summary>
+    private const float NightFadePerSecond = 0.8f;
+
+    /// <summary>Tom da noite: cores escuras e azuladas aplicadas sobre o mundo.</summary>
+    private static readonly Color NightTint = new Color(0.45f, 0.5f, 0.75f);
+
+    private float _nightLevel;
 
     public override void _GuiInput(InputEvent e)
     {
@@ -489,7 +501,7 @@ public partial class PixelMapView : Control
         {
             DrawTexture(tex, pos);
             // À noite, a oca pisca em contorno: sinal de que o jogador pode mandar o chefe descansar nela.
-            if (ShelterHighlight && s.Kind is BuildKind.Dormitory or BuildKind.LargeDormitory)
+            if (IsNight && s.Kind is BuildKind.Dormitory or BuildKind.LargeDormitory)
             {
                 (int bw, int bh) = BuildCatalog.Footprint(s.Kind);
                 Color blink = (Time.GetTicksMsec() / 400) % 2 == 0 ? PixelPalette.Outline : PixelPalette.SandLight;
