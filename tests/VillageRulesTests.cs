@@ -92,7 +92,8 @@ public class VillageRulesTests
     public void ActivityFollowsTheQuarter()
     {
         // Índice 0 é preguiçoso em 10 membros.
-        Assert.Equal(VillagerActivity.Idle, VillageRules.ActivityFor(0, 10, night: true, isGuard: false));
+        Assert.Equal(VillagerActivity.Resting, VillageRules.ActivityFor(0, 10, night: true, isGuard: false)); // preguiçoso também descansa à noite
+        Assert.Equal(VillagerActivity.Resting, VillageRules.ActivityFor(3, 10, night: false, isGuard: true)); // vigia descansa de dia
         Assert.Equal(VillagerActivity.Idle, VillageRules.ActivityFor(0, 10, night: false, isGuard: false));
 
         Assert.Equal(VillagerActivity.Guard, VillageRules.ActivityFor(3, 10, night: true, isGuard: true));

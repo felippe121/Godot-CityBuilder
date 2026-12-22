@@ -26,6 +26,7 @@ public sealed class VillageSimulation
     private readonly List<VillagerAgent> _villagers = new();
     private System.Random _rng = new(0);
     private bool _rngSeeded;
+    private long _needsQuarter = -1;
     private Phase? _phase;
 
     /// <summary>Membros da vila, na ordem de criação. Os primeiros pelo índice são preguiçosos.</summary>
@@ -79,6 +80,14 @@ public sealed class VillageSimulation
             _rngSeeded = true;
         }
 
+        // Fim de quarto: descanso e idade. Só conta a troca de quarto, não mudanças de fase no meio dele.
+        long quarterKey = (long)run.DayNumber * RuleConstants.QuartersPerDay + run.QuarterOfDay;
+        if (quarterKey != _needsQuarter)
+        {
+            _needsQuarter = quarterKey;
+            ApplyQuarterNeeds(run);
+        }
+
         List<Warehouse> built = BuiltWarehouses(map);
         int shelters = BuiltShelters(map).Count;
         var phase = new Phase(run.DayNumber, run.QuarterOfDay, built.Count, _villagers.Count, shelters);
@@ -94,6 +103,26 @@ public sealed class VillageSimulation
             agent.RetryInSeconds = System.Math.Max(0, agent.RetryInSeconds - delta);
             agent.Step(map, WalkSpeedCellsPerSecond, delta);
             Routine(map, agent);
+        }
+    }
+
+    /// <summary>
+    /// Fim de quarto: quem descansou na oca zera a contagem de falta de descanso; quem não descansou acumula.
+    /// Quem chega a 6 quartos sem descanso (ou a 200 dias de vida) morre e sai da tribo.
+    /// </summary>
+    private void ApplyQuarterNeeds(RunState run)
+    {
+        var dead = new List<VillagerAgent>();
+        foreach (VillagerAgent agent in _villagers)
+        {
+            DeathCause cause = agent.Needs.ApplyQuarter(agent.InShelter ? CharacterActivity.Rest : CharacterActivity.Gather);
+            if (cause != DeathCause.None) dead.Add(agent);
+        }
+
+        foreach (VillagerAgent agent in dead)
+        {
+            _villagers.Remove(agent);
+            run.RemoveMembers(1);
         }
     }
 

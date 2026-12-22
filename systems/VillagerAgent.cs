@@ -57,6 +57,9 @@ public sealed class VillagerAgent
     /// <summary>Quem entrou na oca para descansar: fica escondido e não anda.</summary>
     public bool InShelter { get; set; }
 
+    /// <summary>Necessidades do membro: descanso e idade. Quem fica 6 quartos sem descansar morre (GDD §5).</summary>
+    public CharacterNeeds Needs { get; } = new();
+
     /// <summary>Reposiciona o membro (usado ao empurrar para fora de uma construção). Limpa o caminho.</summary>
     public void Teleport(Vector2 position)
     {

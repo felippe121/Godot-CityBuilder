@@ -80,9 +80,10 @@ public class VillageSimulationTests
         var village = new VillageSimulation();
         Run(village, map, run, 30f);
 
-        // 20 membros, 2 preguiçosos e nenhum armazém (sem guardas): 18 descansam, cabem todos no primeiro Dormitório (20).
+        // 20 membros, nenhum armazém (sem guardas). A simulação de 30 s cai à noite: todos descansam, preguiçosos inclusive.
+        // Os 20 cabem no primeiro Dormitório (20 vagas).
         List<VillagerAgent> resting = village.Villagers.Where(a => a.Activity == VillagerActivity.Resting).ToList();
-        Assert.Equal(18, resting.Count);
+        Assert.Equal(20, resting.Count);
         Assert.All(resting, r => Assert.Equal(0, r.ShelterIndex));
     }
 

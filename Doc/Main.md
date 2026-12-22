@@ -50,7 +50,7 @@
 - **Preguiçosos:** **10% da população** são preguiçosos e **não trabalham**: não são designados como vigias nem saem para coletar. Arredondamento para baixo (assumido, ver Pendências).
 - **Automático:** vigias noturnos e coleta de comida são designados pela IA da tribo. Quem não é vigia pode sair para coletar comida.
 - **Cansaço:** construir cansa, e personagens cansados precisam descansar.
-- **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia).
+- **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia). Todos precisam descansar: à noite, todos; de dia, só os vigias.
 - **Fome:** sem alimento, **1 membro morre a cada 2 dias** (120 s) enquanto a comida estiver zerada. Qualquer alimento zera o contador.
 - **Morte por velhice:** após **200 dias** de vida.
 - **Crescimento da população (ajuste do usuário por áudio):** a cada **10 dias**, a população cresce **10%**. Arredondado para baixo, com mínimo de 1 membro novo (assumido, ver Pendências). Substitui a reprodução por gestação de 30 dias, que não está implementada.
@@ -90,7 +90,7 @@
 - Cada armazém tem **2 vigias** designados automaticamente durante a noite. Os vigias patrulham **até 2 células** de distância do armazém que guardam. Se uma construção cair sobre o vigia, ele sai para a célula livre mais próxima e continua a patrulha.
 - Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
 - Os armazéns são preenchidos na ordem de construção.
-- Quem não é vigia e não é preguiçoso pode sair para coletar comida. À noite, quem coletava de dia **descansa** no spawn.
+- Quem não é vigia e não é preguiçoso pode sair para coletar comida. **Todos os personagens descansam à noite, dentro de uma oca** (preguiçosos inclusive). **Vigias descansam de dia**, que é a diferença deles; de dia, preguiçosos ficam ociosos.
 - **Movimento dos membros:** andam com a mesma colisão do chefe (caixa de 0,8 célula, sem atravessar água, oca ou construção, deslizando ao longo de paredes). **Árvores não bloqueiam pessoas** (chefe e membros passam por elas), mas continuam impedindo construir. Não teleportam. Construção não pode ser colocada sobre um membro, como ocorre com o chefe.
 - Regra de guarda para predadores (seção 8): ver Pendências sobre o que conta como "com guarda".
 

@@ -61,14 +61,15 @@ public static class VillageRules
     }
 
     /// <summary>
-    /// Atividade de um membro no quarto. Preguiçosos ficam parados (Idle). À noite, vigias
-    /// fazem a patrulha e os demais descansam (GDD §5). De dia, todos os não preguiçosos coletam.
+    /// Atividade de um membro no quarto. Ajuste do usuário (por áudio): todos descansam à noite, e os
+    /// vigias descansam de dia (é a diferença deles). À noite, vigias patrulham e os demais descansam, inclusive
+    /// os preguiçosos. De dia, preguiçosos ficam ociosos, vigias descansam e os demais coletam.
     /// </summary>
     public static VillagerActivity ActivityFor(int index, int members, bool night, bool isGuard)
     {
-        if (IsLazy(index, members)) return VillagerActivity.Idle;
         if (night) return isGuard ? VillagerActivity.Guard : VillagerActivity.Resting;
-        return VillagerActivity.Forager;
+        if (IsLazy(index, members)) return VillagerActivity.Idle;
+        return isGuard ? VillagerActivity.Resting : VillagerActivity.Forager;
     }
 
     /// <summary>
