@@ -6,6 +6,7 @@ using CityBuilder.Scripts.Rendering;
 using CityBuilder.Scripts.Screens;
 using CityBuilder.Scripts.State;
 using CityBuilder.Scripts.Tools;
+using CityBuilder.Scripts.World;
 using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts;
@@ -28,6 +29,7 @@ public partial class Main : Control
     private Mode _mode;
     private RunState _run;
     private MapData _map;
+    private VillageSimulation _village;
     private float _alertTimer;
 
     private long _finalSeconds;
@@ -136,6 +138,7 @@ public partial class Main : Control
         if (_mode != Mode.Playing) return;
 
         _run.Tick(delta);
+        _village.Update(_map, _run, (float)delta);
         UpdateWarehouses();
 
         if (_alertTimer > 0)
@@ -232,6 +235,8 @@ public partial class Main : Control
         _alertTimer = 0;
         _map = map;
         _world.LoadMap(map, map.Spawn);
+        _village = new VillageSimulation();
+        _world.SetVillage(_village);
         _hud.SetSeed(seed);
 
         ClearScreen();

@@ -73,10 +73,10 @@
 | Cerca | 10 materiais | 2 dias (2 min) | Proteção contra animais |
 
 ### Armazém e guarda
-- Cada armazém tem **2 vigias** designados automaticamente durante a noite.
+- Cada armazém tem **2 vigias** designados automaticamente durante a noite. Os vigias patrulham **até 2 células** de distância do armazém que guardam. Se uma construção cair sobre o vigia, ele sai para a célula livre mais próxima e continua a patrulha.
 - Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
 - Os armazéns são preenchidos na ordem de construção.
-- Quem não é vigia e não é preguiçoso pode sair para coletar comida.
+- Quem não é vigia e não é preguiçoso pode sair para coletar comida. À noite, quem coletava de dia **descansa** no spawn.
 - Regra de guarda para predadores (seção 8): ver Pendências sobre o que conta como "com guarda".
 
 ### Cerca

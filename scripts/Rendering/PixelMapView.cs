@@ -56,9 +56,16 @@ public partial class PixelMapView : Control
     // Tufo de grama em aproximadamente 1 a cada N células de grama (por hash da célula).
     private const int TuftOneIn = 4;
 
+    // Membros da tribo: troca de frame de caminhada por segundo (enquanto algum membro anda).
+    private const float WalkFramesPerSecond = 6f;
+
     private MapData _map;
     private bool[,] _explored;
     private Chief _chief;
+    // Simulação da vila (membros). Lida a cada quadro em _Draw; o objeto muda sozinho.
+    private VillageSimulation _village;
+    // Relógio da passada: avança só enquanto algum membro está andando.
+    private float _walkTimer;
     // Posição da câmera em pixels do mundo (o centro da tela fica sobre este ponto).
     private Vector2 _cameraWorld;
 
@@ -73,19 +80,24 @@ public partial class PixelMapView : Control
     private Texture2D _chiefTile;
     private Texture2D _jaguarTile;
     private Texture2D _ocaTile;
+    // Membros: parado e os dois frames de passada, por variante.
+    private Texture2D[] _memberStand = System.Array.Empty<Texture2D>();
+    private Texture2D[] _memberStepA = System.Array.Empty<Texture2D>();
+    private Texture2D[] _memberStepB = System.Array.Empty<Texture2D>();
 
     private readonly List<Sprite> _sprites = new();
 
     /// <summary>Objeto a desenhar na segunda passagem, ordenado pela base (y dos pés).</summary>
     private readonly struct Sprite
     {
-        public Sprite(float feetY, int order, Texture2D tex, Vector2 pos, Color tint)
+        public Sprite(float feetY, int order, Texture2D tex, Vector2 pos, Color tint, bool flip = false)
         {
             FeetY = feetY;
             Order = order;
             Tex = tex;
             Pos = pos;
             Tint = tint;
+            Flip = flip;
         }
 
         public float FeetY { get; }
@@ -94,6 +106,8 @@ public partial class PixelMapView : Control
         public Texture2D Tex { get; }
         public Vector2 Pos { get; }
         public Color Tint { get; }
+        /// <summary>Espelha na horizontal (membro virado para a esquerda).</summary>
+        public bool Flip { get; }
     }
 
     public override void _Ready()
@@ -126,6 +140,27 @@ public partial class PixelMapView : Control
         return true;
     }
 
+    /// <summary>Entrega a simulação da vila. A view lê <c>Villagers</c> a cada quadro.</summary>
+    public void SetVillage(VillageSimulation village)
+    {
+        _village = village;
+        QueueRedraw();
+    }
+
+    /// <summary>Relógio da passada: só anda se algum membro estiver se movendo.</summary>
+    private void AdvanceWalkTimer(float delta)
+    {
+        if (_village == null) return;
+        foreach (VillagerAgent v in _village.Villagers)
+        {
+            if (v.IsMoving)
+            {
+                _walkTimer += delta;
+                return;
+            }
+        }
+    }
+
     public override void _Process(double delta)
     {
         if (_map == null || _chief == null) return;
@@ -133,6 +168,7 @@ public partial class PixelMapView : Control
         _chief.Step(_map, ReadKeyboardDirection(), (float)delta);
         _map.Advance((float)delta);
         Reveal();
+        AdvanceWalkTimer((float)delta);
 
         Vector2 target = _chief.Position * TilePx;
         float t = 1f - Mathf.Exp(-CameraFollowSpeed * (float)delta);
@@ -289,6 +325,21 @@ public partial class PixelMapView : Control
             _sprites.Add(new Sprite(gather.Y + 1, order++, null, Round(p), PixelPalette.Straw));
         }
 
+        // Membros da tribo: só dentro da visão (mesmo critério dos animais). Pés = base da célula.
+        if (_village != null)
+        {
+            int frame = (int)(_walkTimer * WalkFramesPerSecond);
+            bool stepB = frame % 2 == 1;
+            foreach (VillagerAgent v in _village.Villagers)
+            {
+                if (!IsVisiblePoint(v.Position)) continue;
+                int vi = Wrap(v.Variant, SpriteFactory.MemberVariants);
+                Texture2D tex = !v.IsMoving ? _memberStand[vi] : (stepB ? _memberStepB[vi] : _memberStepA[vi]);
+                Vector2 memberBottom = new Vector2(v.Position.X * TilePx, (v.Position.Y + 0.5f) * TilePx);
+                AddSprite(v.Position.Y + 0.5f, order++, tex, memberBottom, offset, Colors.White, v.FacingLeft);
+            }
+        }
+
         // O chefe é desenhado no mesmo critério: pés = base da célula dele.
         Vector2 chiefBottom = new Vector2(_chief.Position.X * TilePx, (_chief.Position.Y + 0.5f) * TilePx);
         AddSprite(_chief.Position.Y + 0.5f, order++, _chiefTile, chiefBottom, offset, Colors.White);
@@ -302,9 +353,21 @@ public partial class PixelMapView : Control
         foreach (Sprite s in _sprites)
         {
             if (s.Tex == null)
+            {
                 DrawRect(new Rect2(s.Pos, new Vector2(4, 4)), s.Tint);
+            }
+            else if (s.Flip)
+            {
+                // Largura negativa espelha o sprite; a origem fica no canto direito.
+                Vector2 size = s.Tex.GetSize();
+                DrawTextureRectRegion(s.Tex,
+                    new Rect2(s.Pos + new Vector2(size.X, 0f), new Vector2(-size.X, size.Y)),
+                    new Rect2(Vector2.Zero, size), s.Tint);
+            }
             else
+            {
                 DrawTexture(s.Tex, s.Pos, s.Tint);
+            }
         }
 
         // Prévia: construção selecionada presa ao cursor. Verde da paleta se válida, contorno escuro se não.
@@ -402,7 +465,7 @@ public partial class PixelMapView : Control
         AddSprite(cell.Y + 1, order, tex, bottomCenter, offset, tint);
     }
 
-    private void AddSprite(float feetY, int order, Texture2D tex, Vector2 bottomCenter, Vector2 offset, Color tint)
+    private void AddSprite(float feetY, int order, Texture2D tex, Vector2 bottomCenter, Vector2 offset, Color tint, bool flip = false)
     {
         Vector2 size = tex.GetSize();
         Vector2 topLeft = new(bottomCenter.X - size.X / 2f, bottomCenter.Y - size.Y);
@@ -411,8 +474,11 @@ public partial class PixelMapView : Control
         if (pos.X + size.X < -TilePx || pos.X > Size.X + TilePx ||
             pos.Y + size.Y < -TilePx || pos.Y > Size.Y + TilePx)
             return;
-        _sprites.Add(new Sprite(feetY, order, tex, pos, tint));
+        _sprites.Add(new Sprite(feetY, order, tex, pos, tint, flip));
     }
+
+    /// <summary>Índice de variante dentro de 0..count-1 (aceita negativos).</summary>
+    private static int Wrap(int value, int count) => ((value % count) + count) % count;
 
     /// <summary>Carrega texturas uma vez. Depende do SpriteFactory (agente de arte).</summary>
     private void EnsureTextures()
@@ -429,6 +495,9 @@ public partial class PixelMapView : Control
         _chiefTile = SpriteFactory.Chief();
         _jaguarTile = SpriteFactory.Jaguar();
         _ocaTile = SpriteFactory.Oca();
+        _memberStand = MakeVariants(SpriteFactory.Member, SpriteFactory.MemberVariants);
+        _memberStepA = MakeVariants(i => SpriteFactory.MemberStep(i, false), SpriteFactory.MemberVariants);
+        _memberStepB = MakeVariants(i => SpriteFactory.MemberStep(i, true), SpriteFactory.MemberVariants);
     }
 
     private static Texture2D[] MakeVariants(Func<int, Texture2D> make, int count)

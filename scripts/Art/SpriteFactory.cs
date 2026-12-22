@@ -55,12 +55,30 @@ public static class SpriteFactory
     /// <summary>Chefe 16x16: faixa de palha na cabeça, túnica verde.</summary>
     public static Texture2D Chief() => GetOrCreate("chief", BuildChief);
 
-    /// <summary>Aldeão 16x16, mesmo molde do chefe, túnica em tons de madeira, pedra ou floresta.</summary>
-    public static Texture2D Villager(int variant)
+    /// <summary>Número de variantes visuais dos membros da tribo (GDD §5).</summary>
+    public const int MemberVariants = 5;
+
+    /// <summary>Membro 16x16 parado. Humano androgino: mesmo molde nas 5 variantes; muda só cor.</summary>
+    public static Texture2D Member(int variant)
     {
-        int v = Wrap(variant, 4);
-        return GetOrCreate($"villager:{v}", () => BuildVillager(v));
+        int v = Wrap(variant, MemberVariants);
+        return GetOrCreate($"member:{v}:stand", () => BuildMember(v, MemberPose.Stand));
     }
+
+    /// <summary>
+    /// Frame de caminhada 16x16 (2 frames). stepB = false: perna esquerda à frente;
+    /// stepB = true: perna direita à frente. Alternar os dois dá a passada.
+    /// </summary>
+    public static Texture2D MemberStep(int variant, bool stepB)
+    {
+        int v = Wrap(variant, MemberVariants);
+        return stepB
+            ? GetOrCreate($"member:{v}:stepB", () => BuildMember(v, MemberPose.StepB))
+            : GetOrCreate($"member:{v}:stepA", () => BuildMember(v, MemberPose.StepA));
+    }
+
+    /// <summary>Aldeão: alias de <see cref="Member"/>, mantido para quem já chamava Villager.</summary>
+    public static Texture2D Villager(int variant) => Member(variant);
 
     /// <summary>Animal pequeno 8x8 com contorno. Espécies 0..3 mudam o tom do corpo.</summary>
     public static Texture2D Animal(int species)
@@ -344,15 +362,64 @@ public static class SpriteFactory
         return Humanoid(headdress: true, hairTop: 3, skin: Wood, tunic: ForestMid, belt: Straw, legs: Stone);
     }
 
-    private static Image BuildVillager(int v)
+    /// <summary>Pose do membro: parado ou um dos dois passos (perna trocada).</summary>
+    private enum MemberPose { Stand, StepA, StepB }
+
+    /// <summary>Pele, cabelo e túnica de cada variante. Combinações distintas, tons da paleta.</summary>
+    // Cabelo nunca usa a cor do contorno, e a túnica nunca usa a cor das pernas (ForestDark) ou do cinto (Wood).
+    private static readonly (Color Skin, Color Hair, Color Tunic)[] MemberLooks =
     {
-        return v switch
+        (Wood, ForestDark, ForestMid),
+        (Straw, Wood, ForestLight),
+        (Wood, Stone, WaterDark),
+        (Straw, ForestDark, WaterLight),
+        (Straw, Stone, Stone),
+    };
+
+    /// <summary>
+    /// Membro 16x16: cabelo médio (topo e laterais), rosto sem traço de gênero, túnica reta
+    /// sem busto nem saia, cinto e duas pernas. Mesmas medidas nas 5 variantes.
+    /// </summary>
+    private static Image BuildMember(int v, MemberPose pose)
+    {
+        var (skin, hair, tunic) = MemberLooks[v];
+        var c = new PixelCanvas(16, 16);
+
+        // Cabelo médio: topo e laterais que descem até a altura das bochechas.
+        c.Rect(5, 2, 10, 4, hair);
+        c.Rect(4, 3, 4, 6, hair);
+        c.Rect(11, 3, 11, 6, hair);
+
+        // Rosto e olhos.
+        c.Rect(5, 5, 10, 7, skin);
+        c.Set(6, 6, Outline);
+        c.Set(9, 6, Outline);
+
+        // Braços (1 px) e túnica reta.
+        c.Rect(3, 8, 3, 10, skin);
+        c.Rect(12, 8, 12, 10, skin);
+        c.Rect(4, 8, 11, 10, tunic);
+        c.Rect(4, 11, 11, 11, Wood); // cinto
+
+        // Pernas: a perna da frente fica inteira; a de trás sobe (altura 12..13).
+        switch (pose)
         {
-            0 => Humanoid(false, 2, Straw, Wood, Outline, Stone),
-            1 => Humanoid(false, 2, Straw, Stone, Outline, Outline),
-            2 => Humanoid(false, 2, Straw, ForestMid, Straw, Stone),
-            _ => Humanoid(false, 2, Straw, ForestLight, Outline, Stone),
-        };
+            case MemberPose.Stand:
+                c.Rect(5, 12, 6, 14, ForestDark);
+                c.Rect(9, 12, 10, 14, ForestDark);
+                break;
+            case MemberPose.StepA:
+                c.Rect(4, 12, 5, 14, ForestDark);   // esquerda à frente
+                c.Rect(10, 12, 11, 13, ForestDark); // direita erguida
+                break;
+            default:
+                c.Rect(4, 12, 5, 13, ForestDark);   // esquerda erguida
+                c.Rect(10, 12, 11, 14, ForestDark); // direita à frente
+                break;
+        }
+
+        c.AddOutline(Outline);
+        return c.ToImage();
     }
 
     /// <summary>Molde comum de 16x16 para chefe e aldeões.</summary>
