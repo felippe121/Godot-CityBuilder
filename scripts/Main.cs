@@ -58,6 +58,10 @@ public partial class Main : Control
 
         _screenLayer = new CanvasLayer { Layer = 10, ProcessMode = ProcessModeEnum.Always };
         AddChild(_screenLayer);
+        GetViewport().SizeChanged += () =>
+        {
+            if (_screen != null) FitToViewport(_screen);
+        };
 
         // Verificação visual: `-- --visual-check=<arquivo.png>` gera o mapa com seed fixa, salva a tela e sai.
         string shotPath = ReadVisualCheckArg();
@@ -132,6 +136,17 @@ public partial class Main : Control
     /// Suíte visual: cenários com seed fixa. Cada um salva um PNG e confere pixels (paleta, contorno da obra)
     /// e estado (membros dentro da oca). Imprime VISUAL_TEST PASS/FAIL e sai com código 1 se algo falhar.
     /// </summary>
+    private static Button FindButton(Node root, string text)
+    {
+        if (root is Button b && b.Text == text) return b;
+        foreach (Node child in root.GetChildren())
+        {
+            Button found = FindButton(child, text);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
     private async void RunVisualSuite(string dir)
     {
         System.IO.Directory.CreateDirectory(dir);
@@ -144,6 +159,16 @@ public partial class Main : Control
             lines.Add(line);
             GD.Print(line);
         }
+
+        // 0. Menu principal: o botão Start tem que ficar no centro da tela.
+        ShowMenu();
+        await WaitFrames(10);
+        Button startButton = FindButton(_screen, "Start");
+        Vector2 viewCenter = GetViewport().GetVisibleRect().Size / 2f;
+        Vector2 buttonCenter = startButton == null ? Vector2.Zero : startButton.GetGlobalRect().GetCenter();
+        Check("menu_start_centralizado", startButton != null && buttonCenter.DistanceTo(viewCenter) <= 40f,
+            $"centro_botao={buttonCenter} centro_tela={viewCenter}");
+        ClearScreen();
 
         // 1. Cena base: sem construções. A tela só pode ter cores da paleta fora do HUD.
         StartRunWithSeed(VisualReport.FixedSeed);
@@ -455,6 +480,17 @@ public partial class Main : Control
         _screen?.QueueFree();
         _screen = screen;
         _screenLayer.AddChild(screen);
+        FitToViewport(screen);
+    }
+
+    /// <summary>
+    /// A tela fica sob um CanvasLayer (que não é Control), então o ancoramento FullRect não tem tamanho
+    /// de referência e os filhos centralizados iam para o canto superior esquerdo. Dá o tamanho da viewport.
+    /// </summary>
+    private void FitToViewport(Control screen)
+    {
+        screen.Position = Vector2.Zero;
+        screen.Size = GetViewport().GetVisibleRect().Size;
     }
 
     private void ClearScreen()
