@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CityBuilder.Scripts.Procedural;
+using CityBuilder.Scripts.World;
 using Godot;
 
 namespace CityBuilder.Systems;
@@ -15,12 +16,17 @@ public enum VillagerActivity
 }
 
 /// <summary>
-/// Membro da vila como unidade no mapa. Anda célula por célula seguindo uma fila de caminho.
-/// Posição em células (float); o centro de uma célula (x, y) fica em (x + 0.5, y + 0.5).
+/// Membro da vila como unidade no mapa. Anda com a mesma colisão do chefe (<see cref="BodyMover"/>):
+/// posição contínua, caixa de 0,8 célula, sem atravessar água, árvore ou construção.
+/// Segue uma fila de centros de célula, como o chefe.
 /// </summary>
 public sealed class VillagerAgent
 {
+    /// <summary>Sem progresso por este tempo (s), o caminho é descartado e a rotina escolhe outro.</summary>
+    private const float StallLimitSeconds = 1f;
+
     private readonly Queue<Vector2I> _path = new();
+    private float _stallSeconds;
 
     public VillagerAgent(Vector2I spawn, int variant)
     {
@@ -45,7 +51,10 @@ public sealed class VillagerAgent
     /// <summary>Para vigias: índice do armazém construído que ele guarda (ordem de construção). -1 se não é vigia.</summary>
     public int PostIndex { get; set; } = -1;
 
-    /// <summary>Tempo (s) antes de tentar de novo um destino de forrageio que falhou.</summary>
+    /// <summary>Para quem descansa à noite: índice da oca (Dormitório) com vaga. -1 se não tem vaga.</summary>
+    public int ShelterIndex { get; set; } = -1;
+
+    /// <summary>Tempo (s) antes de tentar de novo um destino que falhou.</summary>
     public float RetryInSeconds { get; set; }
 
     /// <summary>Célula atual (piso da posição).</summary>
@@ -58,56 +67,63 @@ public sealed class VillagerAgent
     public void SetPath(IEnumerable<Vector2I> cells)
     {
         _path.Clear();
+        _stallSeconds = 0;
         foreach (Vector2I c in cells) _path.Enqueue(c);
     }
 
-    public void ClearPath() => _path.Clear();
-
-    /// <summary>Coloca o agente numa célula e cancela o caminho (usado ao nascer ou se a célula ficou bloqueada).</summary>
-    public void PlaceAt(Vector2I cell)
+    public void ClearPath()
     {
         _path.Clear();
-        Position = new Vector2(cell.X + 0.5f, cell.Y + 0.5f);
-        IsMoving = false;
+        _stallSeconds = 0;
     }
 
     /// <summary>
-    /// Anda até <paramref name="speedCellsPerSecond"/> * <paramref name="delta"/> células pelo caminho.
-    /// Nunca entra em célula que não é caminhável: se a próxima estiver bloqueada, o caminho é descartado.
+    /// Anda até <paramref name="speedCellsPerSecond"/> * <paramref name="delta"/> células em direção ao
+    /// próximo centro de célula, com a colisão do chefe. Se a próxima célula ficou bloqueada, ou o
+    /// agente fica parado por tempo demais, o caminho é descartado.
     /// </summary>
     public void Step(MapData map, float speedCellsPerSecond, float delta)
     {
         IsMoving = false;
-        float budget = speedCellsPerSecond * delta;
+        if (_path.Count == 0) return;
 
-        while (budget > 0 && _path.Count > 0)
+        Vector2I next = _path.Peek();
+        if (!map.IsWalkable(next))
         {
-            Vector2I next = _path.Peek();
-            if (!map.IsWalkable(next))
-            {
-                _path.Clear();
-                break;
-            }
+            ClearPath();
+            return;
+        }
 
-            Vector2 target = new(next.X + 0.5f, next.Y + 0.5f);
-            Vector2 offset = target - Position;
-            float dist = offset.Length();
+        var target = new Vector2(next.X + 0.5f, next.Y + 0.5f);
+        Vector2 toTarget = target - Position;
+        float step = speedCellsPerSecond * delta;
+        float dist = toTarget.Length();
+        Vector2 move = dist <= step ? toTarget : toTarget / dist * step;
 
-            if (MathF.Abs(offset.X) > 0.001f) FacingLeft = offset.X < 0;
+        Vector2 before = Position;
+        Position = BodyMover.Move(map, Position, move);
+        Vector2 moved = Position - before;
 
-            if (dist <= budget)
+        if (moved.LengthSquared() > 1e-8f)
+        {
+            IsMoving = true;
+            _stallSeconds = 0;
+            if (MathF.Abs(moved.X) > 1e-5f) FacingLeft = moved.X < 0;
+        }
+        else
+        {
+            _stallSeconds += delta;
+            if (_stallSeconds >= StallLimitSeconds)
             {
-                Position = target;
-                budget -= dist;
-                _path.Dequeue();
-                IsMoving = true;
+                ClearPath();
+                return;
             }
-            else
-            {
-                Position += offset / dist * budget;
-                budget = 0;
-                IsMoving = true;
-            }
+        }
+
+        if ((target - Position).LengthSquared() < 1e-6f)
+        {
+            Position = target;
+            _path.Dequeue();
         }
     }
 }

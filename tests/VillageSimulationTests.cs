@@ -55,14 +55,39 @@ public class VillageSimulationTests
                 Assert.True(InBox(guard.Cell, box), $"vigia parado fora da patrulha em {guard.Cell}");
         }
 
-        // Quem coletava de dia descansa no spawn; preguiçosos já estão lá.
-        List<VillagerAgent> resting = village.Villagers.Where(a => a.Activity == VillagerActivity.Resting).ToList();
-        Assert.Equal(16, resting.Count);
-        Assert.All(resting, r => Assert.Equal(map.Spawn, r.Cell));
+        // Sem oca construída, ninguém tem vaga para descansar: quem coletaria fica ocioso no spawn.
+        Assert.Equal(0, village.Villagers.Count(a => a.Activity == VillagerActivity.Resting));
+        // 18 ociosos = 2 preguiçosos + 16 que não couberam em lugar nenhum (sem oca).
+        Assert.Equal(18, village.Villagers.Count(a => a.Activity == VillagerActivity.Idle));
     }
 
     [Fact]
-    public void GuardReturnsToPatrolAfterAConstructionFallsOnIt()
+    public void RestingMembersTakeShelterSlotsInsideDormitoryCapacity()
+    {
+        var map = new MapData(40, 40, 99);
+        var run = new RunState();
+        run.Tick(2.5 * RuleConstants.SecondsPerQuarter);
+
+        // Procura um ponto livre perto do spawn (o mapa tem árvores e água).
+        Vector2I? found = null;
+        for (int dx = -6; dx <= 6 && found is null; dx++)
+            for (int dy = -6; dy <= 6 && found is null; dy++)
+                if (map.Place(BuildKind.Dormitory, map.Spawn + new Vector2I(dx, dy))) found = map.Spawn + new Vector2I(dx, dy);
+        Assert.True(found is not null, "nenhum ponto perto do spawn coube o dormitório de teste");
+        Vector2I anchor = found!.Value;
+        map.Advance(BuildCatalog.BuildSeconds);
+
+        var village = new VillageSimulation();
+        Run(village, map, run, 30f);
+
+        // 20 membros, 2 preguiçosos e nenhum armazém (sem guardas): 18 descansam, cabem todos no primeiro Dormitório (20).
+        List<VillagerAgent> resting = village.Villagers.Where(a => a.Activity == VillagerActivity.Resting).ToList();
+        Assert.Equal(18, resting.Count);
+        Assert.All(resting, r => Assert.Equal(0, r.ShelterIndex));
+    }
+
+    [Fact]
+    public void ConstructionCannotCoverAVillagerAndNoOneTeleports()
     {
         (MapData map, RunState run, VillageSimulation village, var box) = NightWithBuiltWarehouse();
         Run(village, map, run, 30f);
@@ -70,23 +95,40 @@ public class VillageSimulationTests
         VillagerAgent guard = village.Villagers.First(a => a.Activity == VillagerActivity.Guard);
         Vector2I cell = guard.Cell;
 
-        // Coloca uma construção 2x2 cobrindo a célula do vigia.
-        bool placed = false;
-        foreach (Vector2I anchor in new[] { cell, cell + new Vector2I(-1, 0), cell + new Vector2I(0, -1), cell + new Vector2I(-1, -1) })
+        // Quem está na célula não pode ser coberto por construção (mesma regra do chefe).
+        Assert.True(village.IsOccupied(cell));
+
+        // Ao longo de 20 s, nenhum membro anda mais do que a velocidade permite em um quadro: sem teleporte.
+        float maxPerFrame = VillageSimulation.WalkSpeedCellsPerSecond * Dt + 1e-3f;
+        var before = village.Villagers.Select(a => a.Position).ToList();
+        for (float t = 0; t < 20f; t += Dt)
         {
-            if (map.Place(BuildKind.Campfire, anchor)) { placed = true; break; }
+            village.Update(map, run, Dt);
+            for (int i = 0; i < before.Count; i++)
+            {
+                Vector2 now = village.Villagers[i].Position;
+                Assert.True((now - before[i]).Length() <= maxPerFrame, $"membro {i} saltou {(now - before[i]).Length()} células");
+                before[i] = now;
+            }
         }
-        Assert.True(placed, "não coube construção sobre a célula do vigia");
 
-        Run(village, map, run, 0.2f);
-        Assert.True(map.IsWalkable(guard.Cell), "vigia continuou sobre a construção");
-        Assert.NotEqual(cell, guard.Cell);
-
-        // Depois disso volta a patrulhar, sem ficar parado fora da área.
-        Run(village, map, run, 20f);
+        // Continua patrulhando dentro da área e sem sair da célula caminhável.
         Assert.Equal(VillagerActivity.Guard, guard.Activity);
+        Assert.True(map.IsWalkable(guard.Cell));
         if (!guard.HasPath)
-            Assert.True(InBox(guard.Cell, box), $"vigia não voltou à patrulha: {guard.Cell}");
+            Assert.True(InBox(guard.Cell, box), $"vigia fora da patrulha: {guard.Cell}");
+    }
+
+    [Fact]
+    public void BodiesNeverOverlapBlockedCellsWhileWalking()
+    {
+        (MapData map, RunState run, VillageSimulation village, _) = NightWithBuiltWarehouse();
+        Run(village, map, run, 30f);
+
+        foreach (VillagerAgent agent in village.Villagers)
+        {
+            Assert.Equal(0, BodyMover.BlockedCorners(map, agent.Position));
+        }
     }
 
     [Fact]

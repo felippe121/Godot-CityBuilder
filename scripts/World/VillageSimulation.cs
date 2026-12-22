@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using CityBuilder.Scripts.Procedural;
 using CityBuilder.Scripts.State;
@@ -21,9 +23,6 @@ public sealed class VillageSimulation
     /// <summary>Tentativas de sortear um destino por vez.</summary>
     private const int TargetAttempts = 8;
 
-    /// <summary>Até quantas células procurar a mais próxima quando uma construção cai sobre um membro.</summary>
-    private const int DisplacedSearchRadius = 6;
-
     private readonly List<VillagerAgent> _villagers = new();
     private System.Random _rng = new(0);
     private bool _rngSeeded;
@@ -33,10 +32,25 @@ public sealed class VillageSimulation
     public IReadOnlyList<VillagerAgent> Villagers => _villagers;
 
     /// <summary>Chave de fase: quando muda, as atividades são redecididas.</summary>
-    private readonly record struct Phase(int Day, int Quarter, int Warehouses, int Members);
+    private readonly record struct Phase(int Day, int Quarter, int Warehouses, int Members, int Shelters);
+
+    /// <summary>Oca (Dormitório ou oca grande) construída: área, capacidade e vagas ocupadas na noite.</summary>
+    private readonly record struct Shelter(Vector2I Anchor, int W, int H, int Capacity);
 
     /// <summary>Armazém construído: canto superior esquerdo e área, em células.</summary>
     private readonly record struct Warehouse(int Ax, int Ay, int W, int H);
+
+    /// <summary>
+    /// Há algum membro com a caixa tocando esta célula? Construção não pode ser colocada aqui
+    /// (mesma regra do chefe), então membros nunca são atropelados por uma construção.
+    /// </summary>
+    public bool IsOccupied(Vector2I cell)
+    {
+        foreach (VillagerAgent agent in _villagers)
+            foreach (Vector2I c in BodyMover.BoxCells(agent.Position))
+                if (c == cell) return true;
+        return false;
+    }
 
     /// <summary>
     /// Cria ou remove agentes para que haja um agente por membro. Novos nascem no spawn.
@@ -66,7 +80,8 @@ public sealed class VillageSimulation
         }
 
         List<Warehouse> built = BuiltWarehouses(map);
-        var phase = new Phase(run.DayNumber, run.QuarterOfDay, built.Count, _villagers.Count);
+        int shelters = BuiltShelters(map).Count;
+        var phase = new Phase(run.DayNumber, run.QuarterOfDay, built.Count, _villagers.Count, shelters);
         if (_phase != phase)
         {
             _phase = phase;
@@ -75,16 +90,7 @@ public sealed class VillageSimulation
 
         foreach (VillagerAgent agent in _villagers)
         {
-            if (!map.IsWalkable(agent.Cell))
-            {
-                // Construção caiu sobre o membro: ele sai para a célula caminhável mais próxima e segue a rotina.
-                (int X, int Y)? near = VillageRules.NearestWalkable(
-                    agent.Cell.X, agent.Cell.Y,
-                    (x, y) => map.IsWalkable(new Vector2I(x, y)),
-                    DisplacedSearchRadius);
-                agent.PlaceAt(near.HasValue ? new Vector2I(near.Value.X, near.Value.Y) : map.Spawn);
-            }
-
+            // Sem teleporte: quem tiver a caixa sobre célula bloqueada sai andando, pela mesma colisão do chefe.
             agent.RetryInSeconds = System.Math.Max(0, agent.RetryInSeconds - delta);
             agent.Step(map, WalkSpeedCellsPerSecond, delta);
             Routine(map, agent);
@@ -108,9 +114,38 @@ public sealed class VillageSimulation
                 PickPatrolTarget(map, agent);
                 break;
             case VillagerActivity.Idle:
-            case VillagerActivity.Resting:
                 if (agent.Cell != map.Spawn) GoTo(map, agent, map.Spawn);
                 break;
+            case VillagerActivity.Resting:
+                RestAtShelter(map, agent);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Descanso à noite: vai para a célula livre encostada na oca com vaga. A área da oca não é
+    /// caminhável, então "dentro da oca" é ficar na faixa de 1 célula ao redor dela.
+    /// </summary>
+    private void RestAtShelter(MapData map, VillagerAgent agent)
+    {
+        List<Shelter> shelters = BuiltShelters(map);
+        if (agent.ShelterIndex < 0 || agent.ShelterIndex >= shelters.Count)
+        {
+            agent.Activity = VillagerActivity.Idle;
+            return;
+        }
+
+        Shelter shelter = shelters[agent.ShelterIndex];
+        if (IsNextToShelter(agent.Cell, shelter)) return;
+
+        Vector2I? entry = ShelterEntry(map, shelter);
+        if (entry is Vector2I cell)
+        {
+            GoTo(map, agent, cell);
+        }
+        else
+        {
+            agent.RetryInSeconds = RetryDelaySeconds;
         }
     }
 
@@ -118,6 +153,8 @@ public sealed class VillageSimulation
     {
         int members = _villagers.Count;
         int[] guardOwner = VillageRules.AssignNightGuards(members, builtWarehouses);
+        List<Shelter> shelters = BuiltShelters(map);
+        int[] freeSlots = shelters.Select(s => s.Capacity).ToArray();
 
         for (int i = 0; i < members; i++)
         {
@@ -125,10 +162,61 @@ public sealed class VillageSimulation
             bool isGuard = guardOwner[i] >= 0;
             agent.Activity = VillageRules.ActivityFor(i, members, night, isGuard);
             agent.PostIndex = isGuard ? guardOwner[i] : -1;
+            agent.ShelterIndex = -1;
+
+            // Quem descansa precisa de vaga numa oca. Sem vaga, não descansa: fica ocioso.
+            if (agent.Activity == VillagerActivity.Resting)
+            {
+                int slot = Array.FindIndex(freeSlots, free => free > 0);
+                if (slot >= 0)
+                {
+                    freeSlots[slot]--;
+                    agent.ShelterIndex = slot;
+                }
+                else
+                {
+                    agent.Activity = VillagerActivity.Idle;
+                }
+            }
+
             agent.ClearPath();
             agent.RetryInSeconds = 0;
             Routine(map, agent);
         }
+    }
+
+    /// <summary>True se a célula está na faixa de 1 célula ao redor da área da oca.</summary>
+    private static bool IsNextToShelter(Vector2I cell, Shelter s) =>
+        cell.X >= s.Anchor.X - 1 && cell.X <= s.Anchor.X + s.W
+        && cell.Y >= s.Anchor.Y - 1 && cell.Y <= s.Anchor.Y + s.H
+        && !(cell.X >= s.Anchor.X && cell.X < s.Anchor.X + s.W && cell.Y >= s.Anchor.Y && cell.Y < s.Anchor.Y + s.H);
+
+    /// <summary>Primeira célula caminhável da faixa ao redor da oca, em ordem fixa (determinística).</summary>
+    private static Vector2I? ShelterEntry(MapData map, Shelter s)
+    {
+        for (int x = s.Anchor.X - 1; x <= s.Anchor.X + s.W; x++)
+            for (int y = s.Anchor.Y - 1; y <= s.Anchor.Y + s.H; y++)
+            {
+                var cell = new Vector2I(x, y);
+                if (IsNextToShelter(cell, s) && map.IsWalkable(cell)) return cell;
+            }
+        return null;
+    }
+
+    /// <summary>Ocas construídas, na ordem de construção. Só o primeiro Dormitório tem 20 vagas; os demais, 10.</summary>
+    private static List<Shelter> BuiltShelters(MapData map)
+    {
+        var list = new List<Shelter>();
+        bool firstDormitory = true;
+        foreach (MapData.Structure s in map.Structures)
+        {
+            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || !s.IsBuilt) continue;
+            (int w, int h) = BuildCatalog.Footprint(s.Kind);
+            int capacity = BuildCatalog.ShelterCapacity(s.Kind, firstDormitory && s.Kind == BuildKind.Dormitory);
+            if (s.Kind == BuildKind.Dormitory) firstDormitory = false;
+            list.Add(new Shelter(s.Anchor, w, h, capacity));
+        }
+        return list;
     }
 
     private void PickForagingTarget(MapData map, VillagerAgent agent)
@@ -140,6 +228,7 @@ public sealed class VillageSimulation
             (x, y) => map.IsWalkable(new Vector2I(x, y)),
             (x, y) =>
             {
+                if (!VillageRules.IsFarEnoughToWander(x, y, origin.X, origin.Y)) return false;
                 found = PathFinder.FindPath(map, origin, new Vector2I(x, y));
                 return found.Count > 0;
             },
@@ -177,6 +266,7 @@ public sealed class VillageSimulation
             (x, y) => map.IsWalkable(new Vector2I(x, y)),
             (x, y) =>
             {
+                if (!VillageRules.IsFarEnoughToWander(x, y, origin.X, origin.Y)) return false;
                 found = PathFinder.FindPath(map, origin, new Vector2I(x, y));
                 return found.Count > 0;
             },

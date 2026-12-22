@@ -126,19 +126,11 @@ public class VillageRulesTests
     }
 
     [Fact]
-    public void NearestWalkableFindsTheClosestFreeCell()
+    public void WanderTargetsMustBeAwayFromTheCurrentCell()
     {
-        // (5,5) está bloqueada, e só (6,5) e as demais do anel 1 estão livres à direita.
-        (int X, int Y)? cell = VillageRules.NearestWalkable(5, 5, (x, y) => !(x == 5 && y == 5) && x >= 6, 3);
-
-        Assert.NotNull(cell);
-        Assert.Equal(6, cell.Value.X);
-    }
-
-    [Fact]
-    public void NearestWalkableIsNullWhenNothingIsFree()
-    {
-        Assert.Null(VillageRules.NearestWalkable(5, 5, (x, y) => false, 3));
+        Assert.False(VillageRules.IsFarEnoughToWander(11, 10, 10, 10));
+        Assert.False(VillageRules.IsFarEnoughToWander(12, 12, 10, 10));
+        Assert.True(VillageRules.IsFarEnoughToWander(13, 10, 10, 10));
     }
 
     [Fact]

@@ -61,9 +61,9 @@ public partial class HudOverlay : CanvasLayer
         _food.Text = $"Alimento: {run.Food}";
         _cost.Text = $"Custo por quarto: {run.FoodCostPerQuarter} (quarto {run.QuarterOfDay}/{RuleConstants.QuartersPerDay})";
         _day.Text = $"Dia {run.DayNumber}";
-        _materials.Text = $"Materiais: {run.Materials}";
+        _materials.Text = $"Materiais: {run.Materials}/{run.StorageCapacity}";
         _build.Text = selected is BuildKind kind
-            ? $"Construindo: {BuildCatalog.Name(kind)} ({BuildCatalog.Cost} materiais)"
+            ? $"Construindo: {BuildCatalog.Name(kind)} ({BuildCatalog.CostOf(kind)} materiais)"
             : "";
         _alert.Visible = run.AttackAlert;
     }

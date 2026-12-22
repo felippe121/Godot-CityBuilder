@@ -63,7 +63,9 @@ public partial class PixelMapView : Control
     private bool[,] _explored;
     private Chief _chief;
     // Simulação da vila (membros). Lida a cada quadro em _Draw; o objeto muda sozinho.
-    private VillageSimulation _village;
+    private VillageSimulation? _village;
+    // Simulação dos animais e onças (posição viva). Lida a cada quadro em _Draw, como a da vila.
+    private AnimalSimulation? _animals;
     // Relógio da passada: avança só enquanto algum membro está andando.
     private float _walkTimer;
     // Posição da câmera em pixels do mundo (o centro da tela fica sobre este ponto).
@@ -84,6 +86,9 @@ public partial class PixelMapView : Control
     private Texture2D[] _memberStand = System.Array.Empty<Texture2D>();
     private Texture2D[] _memberStepA = System.Array.Empty<Texture2D>();
     private Texture2D[] _memberStepB = System.Array.Empty<Texture2D>();
+    private Texture2D[] _memberStandLeft = System.Array.Empty<Texture2D>();
+    private Texture2D[] _memberStepALeft = System.Array.Empty<Texture2D>();
+    private Texture2D[] _memberStepBLeft = System.Array.Empty<Texture2D>();
 
     private readonly List<Sprite> _sprites = new();
 
@@ -144,6 +149,13 @@ public partial class PixelMapView : Control
     public void SetVillage(VillageSimulation village)
     {
         _village = village;
+        QueueRedraw();
+    }
+
+    /// <summary>Entrega a simulação dos animais. A view lê <c>Animals</c> a cada quadro.</summary>
+    public void SetAnimals(AnimalSimulation animals)
+    {
+        _animals = animals;
         QueueRedraw();
     }
 
@@ -248,6 +260,13 @@ public partial class PixelMapView : Control
             if (c.X >= anchor.X && c.X < anchor.X + w && c.Y >= anchor.Y && c.Y < anchor.Y + h)
                 return false;
         }
+        // Mesma regra para os membros: não cobrir quem está andando ou parado na área.
+        if (_village != null)
+        {
+            for (int dx = 0; dx < w; dx++)
+                for (int dy = 0; dy < h; dy++)
+                    if (_village.IsOccupied(new Vector2I(anchor.X + dx, anchor.Y + dy))) return false;
+        }
         return true;
     }
 
@@ -305,16 +324,20 @@ public partial class PixelMapView : Control
             AddSprite(oca.Y + MapData.OcaFootprint.Y, order++, _ocaTile, bottomCenter, offset, Colors.White);
         }
 
-        foreach (Vector2I predator in _map.Predators)
+        // Animais e onças: posição viva da simulação. Escondidos (inativos ou caçados) não são desenhados.
+        if (_animals != null)
         {
-            if (!IsVisible(predator)) continue;
-            AddCellSprite(predator, _jaguarTile, Colors.White, order++);
-        }
-
-        foreach (Vector2I animal in _map.Animals)
-        {
-            if (!IsVisible(animal)) continue;
-            AddCellSprite(animal, _animalTiles[CellHash(animal.X, animal.Y) % AnimalSpecies], Colors.White, order++);
+            foreach (WildAnimal a in _animals.Animals)
+            {
+                if (!a.IsVisible) continue;
+                if (!IsVisiblePoint(a.Position)) continue;
+                Texture2D tex = a.Class == AnimalClass.Predator
+                    ? _jaguarTile
+                    : _animalTiles[Wrap(a.Species, AnimalSpecies)];
+                // Pés = base da célula, como os membros.
+                Vector2 animalBottom = new Vector2(a.Position.X * TilePx, (a.Position.Y + 0.5f) * TilePx);
+                AddSprite(a.Position.Y + 0.5f, order++, tex, animalBottom, offset, Colors.White);
+            }
         }
 
         foreach (Vector2I gather in _map.GatherPoints)
@@ -334,9 +357,12 @@ public partial class PixelMapView : Control
             {
                 if (!IsVisiblePoint(v.Position)) continue;
                 int vi = Wrap(v.Variant, SpriteFactory.MemberVariants);
-                Texture2D tex = !v.IsMoving ? _memberStand[vi] : (stepB ? _memberStepB[vi] : _memberStepA[vi]);
+                // Virado para a esquerda: usa a arte já espelhada (sem largura negativa no desenho).
+                Texture2D tex = v.FacingLeft
+                    ? (!v.IsMoving ? _memberStandLeft[vi] : (stepB ? _memberStepBLeft[vi] : _memberStepALeft[vi]))
+                    : (!v.IsMoving ? _memberStand[vi] : (stepB ? _memberStepB[vi] : _memberStepA[vi]));
                 Vector2 memberBottom = new Vector2(v.Position.X * TilePx, (v.Position.Y + 0.5f) * TilePx);
-                AddSprite(v.Position.Y + 0.5f, order++, tex, memberBottom, offset, Colors.White, v.FacingLeft);
+                AddSprite(v.Position.Y + 0.5f, order++, tex, memberBottom, offset, Colors.White);
             }
         }
 
@@ -498,6 +524,22 @@ public partial class PixelMapView : Control
         _memberStand = MakeVariants(SpriteFactory.Member, SpriteFactory.MemberVariants);
         _memberStepA = MakeVariants(i => SpriteFactory.MemberStep(i, false), SpriteFactory.MemberVariants);
         _memberStepB = MakeVariants(i => SpriteFactory.MemberStep(i, true), SpriteFactory.MemberVariants);
+        _memberStandLeft = MirrorVariants(_memberStand);
+        _memberStepALeft = MirrorVariants(_memberStepA);
+        _memberStepBLeft = MirrorVariants(_memberStepB);
+    }
+
+    /// <summary>Cópia espelhada na horizontal de cada variante (para o membro virado à esquerda).</summary>
+    private static Texture2D[] MirrorVariants(Texture2D[] source)
+    {
+        var result = new Texture2D[source.Length];
+        for (int i = 0; i < source.Length; i++)
+        {
+            Image img = source[i].GetImage();
+            img.FlipX();
+            result[i] = ImageTexture.CreateFromImage(img);
+        }
+        return result;
     }
 
     private static Texture2D[] MakeVariants(Func<int, Texture2D> make, int count)

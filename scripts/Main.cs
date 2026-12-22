@@ -30,6 +30,7 @@ public partial class Main : Control
     private RunState _run;
     private MapData _map;
     private VillageSimulation _village;
+    private AnimalSimulation _animals;
     private float _alertTimer;
 
     private long _finalSeconds;
@@ -139,6 +140,7 @@ public partial class Main : Control
 
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
+        _animals.Update(_map, _run, _village, (float)delta);
         UpdateWarehouses();
 
         if (_alertTimer > 0)
@@ -187,14 +189,25 @@ public partial class Main : Control
     private void OnConstructionPlaced(BuildKind kind, Vector2I anchor)
     {
         if (_mode != Mode.Playing || _run == null) return;
-        if (!_run.TrySpendMaterials(BuildCatalog.Cost)) return;
+        int cost = BuildCatalog.CostOf(kind);
+        if (!_run.TrySpendMaterials(cost)) return;
         if (!_world.CommitPlacement(kind, anchor))
         {
             // Não colocou (ex.: chefe ocupando a área): devolve o material gasto.
-            _run.AddMaterials(BuildCatalog.Cost);
+            _run.AddMaterials(cost);
             return;
         }
 
+    }
+
+    /// <summary>
+    /// Resultado de invasão. Alimento roubado sai do estoque (GDD §8); guarda perdido vira perda de membro.
+    /// </summary>
+    private void OnInvasionResolved(AttackOutcome outcome)
+    {
+        if (_mode != Mode.Playing || _run == null) return;
+        _run.LoseFood(outcome.FoodStolen);
+        if (outcome.GuardLost) _run.RemoveMembers(1);
     }
 
     /// <summary>Armazéns prontos (não em obra) alimentam a escala de vigias (GDD §7).</summary>
@@ -237,6 +250,10 @@ public partial class Main : Control
         _world.LoadMap(map, map.Spawn);
         _village = new VillageSimulation();
         _world.SetVillage(_village);
+        _animals = new AnimalSimulation(map);
+        _animals.InvasionResolved += OnInvasionResolved;
+        _animals.FoodGained += food => { if (_run != null) _run.AddFood(food); };
+        _world.SetAnimals(_animals);
         _hud.SetSeed(seed);
 
         ClearScreen();

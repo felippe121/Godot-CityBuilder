@@ -39,8 +39,8 @@ public static class PredatorAttackRule
         double max = GameConstants.PredatorTheftMaxFraction;
         double fraction = min + roll() * (max - min);
 
-        // TODO: GDD não define arredondamento. Usa teto para garantir perda mínima; pode passar de 10% em estoques pequenos.
-        int stolen = (int)Math.Min(Math.Max(0, foodStock), Math.Ceiling(Math.Round(foodStock * fraction, 9)));
+        // Arredondamento para baixo: nunca passa do máximo de 10% (GDD §8). Em estoques pequenos a perda pode ser 0.
+        int stolen = (int)Math.Min(Math.Max(0, foodStock), Math.Floor(Math.Round(foodStock * fraction, 9)));
         return new AttackOutcome(Blocked: false, FoodStolen: stolen, GuardLost: false);
     }
 }

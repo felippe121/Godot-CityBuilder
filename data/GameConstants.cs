@@ -37,6 +37,16 @@ public static class GameConstants
     public const double PredatorTheftMinFraction = 0.05;
     public const double PredatorTheftMaxFraction = 0.10;
 
+    // §8 Animais (valores assumidos: o GDD não define estes números; ver Pendências em Doc/Main.md)
+    public const double AnimalInvasionChanceDay = 0.10;
+    public const double AnimalInvasionChanceNight = 0.25;
+    public const double HuntSuccessChanceSmall = 0.50;
+    public const double HuntSuccessChanceLarge = 0.30;
+    public const double HuntSuccessChancePredator = 0.10;
+    public const int HuntFoodYieldSmall = 1;
+    public const int HuntFoodYieldLarge = 3;
+    public const int HuntFoodYieldPredator = 5;
+
     // §12 Game over: a tribo perde quando tem MENOS que este número de membros.
     public const int GameOverMemberThreshold = 10;
 }

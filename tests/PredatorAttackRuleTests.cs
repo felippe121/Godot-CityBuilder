@@ -44,7 +44,8 @@ public class PredatorAttackRuleTests
     {
         var outcome = PredatorAttackRule.Resolve(100, hasGuard: false, fence: null, roll: () => 0.999999);
 
-        Assert.Equal(10, outcome.FoodStolen);
+        // Arredondamento para baixo: 9,9999 vira 9, nunca passa de 10%.
+        Assert.Equal(9, outcome.FoodStolen);
     }
 
     [Fact]

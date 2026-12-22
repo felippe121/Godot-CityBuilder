@@ -4,6 +4,8 @@ namespace CityBuilder.Systems;
 public enum BuildKind
 {
     Dormitory,
+    /// <summary>Oca grande: custa o dobro do Dormitório e abriga 20 pessoas. Tecla T.</summary>
+    LargeDormitory,
     Warehouse,
     Campfire,
     /// <summary>Cerca vertical (1x2 células). Tecla R, primeira etapa do ciclo.</summary>
@@ -15,8 +17,28 @@ public enum BuildKind
 /// <summary>Dados fixos das construções. Puro C#, sem tipos do Godot.</summary>
 public static class BuildCatalog
 {
-    /// <summary>Custo em materiais de cada construção (GDD §7).</summary>
-    public const int Cost = 10;
+    /// <summary>Custo em materiais de cada construção (ajustes do usuário, por áudio).</summary>
+    public static int CostOf(BuildKind kind) => kind switch
+    {
+        BuildKind.Dormitory => 40,
+        BuildKind.LargeDormitory => 80,
+        BuildKind.Warehouse => 20,
+        BuildKind.Campfire => 10,
+        BuildKind.Fence => 10,
+        BuildKind.FenceHorizontal => 10,
+        _ => 10,
+    };
+
+    /// <summary>
+    /// Pessoas que cabem na oca. Só o primeiro Dormitório tem 20; os seguintes têm 10;
+    /// a oca grande tem 20. <paramref name="isFirstDormitory"/> vale só para Dormitory.
+    /// </summary>
+    public static int ShelterCapacity(BuildKind kind, bool isFirstDormitory) => kind switch
+    {
+        BuildKind.LargeDormitory => 20,
+        BuildKind.Dormitory => isFirstDormitory ? 20 : 10,
+        _ => 0,
+    };
 
     /// <summary>Tempo de construção em segundos: 2 dias = 2 min (GDD §7).</summary>
     public const float BuildSeconds = 120f;
@@ -29,6 +51,7 @@ public static class BuildCatalog
     public static BuildKind? FromKeyLetter(char letter) => char.ToUpperInvariant(letter) switch
     {
         'Q' => BuildKind.Dormitory,
+        'T' => BuildKind.LargeDormitory,
         'W' => BuildKind.Warehouse,
         'E' => BuildKind.Campfire,
         'R' => BuildKind.Fence,
@@ -39,6 +62,7 @@ public static class BuildCatalog
     public static char KeyLetter(BuildKind kind) => kind switch
     {
         BuildKind.Dormitory => 'Q',
+        BuildKind.LargeDormitory => 'T',
         BuildKind.Warehouse => 'W',
         BuildKind.Campfire => 'E',
         BuildKind.Fence => 'R',
@@ -50,6 +74,7 @@ public static class BuildCatalog
     public static string Name(BuildKind kind) => kind switch
     {
         BuildKind.Dormitory => "Dormitório",
+        BuildKind.LargeDormitory => "Oca grande",
         BuildKind.Warehouse => "Armazém",
         BuildKind.Campfire => "Fogueira",
         BuildKind.Fence => "Cerca vertical",

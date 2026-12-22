@@ -67,16 +67,23 @@
 ## 7. Construções
 | Construção | Custo | Tempo | Função |
 |---|---|---|---|
-| Dormitório | 10 materiais | 2 dias (2 min) | Abrigo e descanso |
-| Armazém | 10 materiais | 2 dias (2 min) | Armazenar alimento; exige 2 vigias noturnos |
+| Dormitório | 40 materiais | 2 dias (2 min) | Abrigo e descanso; 10 vagas (o primeiro tem 20) |
+| Oca grande | 80 materiais | 2 dias (2 min) | Abrigo e descanso; 20 vagas. Tecla T |
+| Armazém | 20 materiais | 2 dias (2 min) | Dá +20 de capacidade de materiais; exige 2 vigias noturnos |
 | Fogueira | 10 materiais | 2 dias (2 min) | Ilumina a noite; reduz em 30% a chance de invasão de animais |
 | Cerca | 10 materiais | 2 dias (2 min) | Proteção contra animais |
+
+### Capacidade de materiais e descanso (ajustes do usuário, por áudio)
+- Sem armazém, cabem **20 materiais**; cada armazém construído soma **20**. O excedente é perdido.
+- Descanso à noite exige **vaga numa oca**: o membro fica encostado na oca. Quem não tem vaga **fica sem descanso**.
+- Cerca continua custando **10 materiais**.
 
 ### Armazém e guarda
 - Cada armazém tem **2 vigias** designados automaticamente durante a noite. Os vigias patrulham **até 2 células** de distância do armazém que guardam. Se uma construção cair sobre o vigia, ele sai para a célula livre mais próxima e continua a patrulha.
 - Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
 - Os armazéns são preenchidos na ordem de construção.
 - Quem não é vigia e não é preguiçoso pode sair para coletar comida. À noite, quem coletava de dia **descansa** no spawn.
+- **Movimento dos membros:** andam com a mesma colisão do chefe (caixa de 0,8 célula, sem atravessar água, árvore ou construção, deslizando ao longo de paredes). Não teleportam. Construção não pode ser colocada sobre um membro, como ocorre com o chefe.
 - Regra de guarda para predadores (seção 8): ver Pendências sobre o que conta como "com guarda".
 
 ### Cerca
@@ -91,7 +98,7 @@
 - Ao derrotar um predador, o ganho de alimento é proporcional ao tamanho dele.
 - Ataque de predador:
   - **Com guarda:** o alimento não é perdido. Com 30% de chance, o guarda é perdido.
-  - **Sem guarda:** nenhum membro é perdido, mas o alimento é roubado: perda **garantida de 5%**, podendo chegar a **no máximo 10%**.
+  - **Sem guarda:** nenhum membro é perdido, mas o alimento é roubado: perda **garantida de 5%**, podendo chegar a **no máximo 10%**. Arredondamento para baixo (decidido pelo usuário): em estoques pequenos a perda pode ser 0.
 
 ## 9. Outras tribos e combate
 - Existem apenas conflitos: uma tribo ataca outra.
@@ -149,3 +156,7 @@ Perguntas em aberto, levantadas após a revisão de controles e automação:
 3. **Mouse:** respondido: o mouse continua como antes, com clique direito para mover o chefe.
 4. **Tamanho das construções:** respondido: placeholder de 2 × 2 para todas.
 5. **Materiais iniciais:** respondido: 0 por enquanto.
+6. **Chance de invasão (assumido):** o GDD não dá número. Usado: 0.10 por quarto de dia e 0.25 por quarto de noite (`GameConstants.AnimalInvasionChanceDay/Night`). A fogueira reduz 30% sobre esse valor (relativo, como em `PredatorAttackRule`).
+7. **Predadores: dia × noite (em aberto):** a seção 4 diz "dia: 100% de chance de aparecer" e "noite: maior chance de aparecer", o que é ambíguo. Assumido: predador de dia aparece sempre (chance de aparecer = 1.0); a chance de invasão (ataque) segue o item 6. Em aberto: qual é a chance de aparecer à noite, já que o valor diurno é 100%?
+8. **Chance de sucesso da caça (assumido):** por quarto de caça, Pequeno 0.50, Grande 0.30, Predador 0.10 (`GameConstants.HuntSuccessChance*`). O GDD não define.
+9. **Rendimento da caça (assumido):** alimento por caça bem-sucedida, proporcional ao tamanho: Pequeno 1, Grande 3, Predador 5 (`GameConstants.HuntFoodYield*`). O GDD só diz "proporcional ao tamanho".

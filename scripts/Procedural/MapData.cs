@@ -66,6 +66,16 @@ public sealed class MapData
         && !_buildingCells.Contains(cell)
         && !_structureCells.Contains(cell);
 
+    /// <summary>
+    /// Animais podem entrar: igual ao chefe, mas árvore NÃO bloqueia (passam por entre e sobre elas).
+    /// Continuam bloqueados por água, oca e construção do jogador.
+    /// </summary>
+    public bool IsAnimalWalkable(Vector2I cell) =>
+        InBounds(cell)
+        && Terrain[cell.X, cell.Y] is not TerrainType.Water
+        && !_buildingCells.Contains(cell)
+        && !_structureCells.Contains(cell);
+
     /// <summary>Construção colocada pelo jogador: tipo e âncora (canto superior esquerdo).</summary>
     public sealed record Structure(BuildKind Kind, Vector2I Anchor, float Progress = 0f)
     {

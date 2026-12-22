@@ -120,22 +120,11 @@ public static class VillageRules
             fromX, fromY, rng, attempts);
 
     /// <summary>
-    /// Célula caminhável mais próxima de (x, y), procurando em anéis de distância de Chebyshev
-    /// até <paramref name="maxRadius"/>. Retorna null se não houver nenhuma.
+    /// Destino de passeio precisa estar a pelo menos <see cref="MinWanderDistance"/> células de onde
+    /// o membro está. Assim ele não fica indo e voltando entre dois pontos colados.
     /// </summary>
-    public static (int X, int Y)? NearestWalkable(int x, int y, Func<int, int, bool> isWalkable, int maxRadius)
-    {
-        for (int r = 0; r <= maxRadius; r++)
-        {
-            for (int dx = -r; dx <= r; dx++)
-            {
-                for (int dy = -r; dy <= r; dy++)
-                {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
-                    if (isWalkable(x + dx, y + dy)) return (x + dx, y + dy);
-                }
-            }
-        }
-        return null;
-    }
+    public const int MinWanderDistance = 3;
+
+    public static bool IsFarEnoughToWander(int x, int y, int fromX, int fromY) =>
+        Math.Max(Math.Abs(x - fromX), Math.Abs(y - fromY)) >= MinWanderDistance;
 }

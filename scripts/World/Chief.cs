@@ -32,18 +32,8 @@ public sealed class Chief
         _path.AddRange(PathFinder.FindPath(map, Cell, target));
     }
 
-    /// <summary>Meia largura da caixa de colisão do chefe, em células (sprite 16 px = 1 célula).</summary>
-    private const float HalfBox = 0.4f;
-
     /// <summary>Células tocadas pelos cantos da caixa do chefe (para não colocar construção sobre ele).</summary>
-    public IEnumerable<Vector2I> BoxCells()
-    {
-        foreach (float sx in new[] { -HalfBox, HalfBox })
-            foreach (float sy in new[] { -HalfBox, HalfBox })
-                yield return new Vector2I(
-                    Mathf.FloorToInt(Position.X + sx),
-                    Mathf.FloorToInt(Position.Y + sy));
-    }
+    public IEnumerable<Vector2I> BoxCells() => BodyMover.BoxCells(Position);
 
     /// <summary>
     /// Avança um quadro. O teclado já vem em coordenadas de grade (x = direita, y = baixo),
@@ -62,8 +52,7 @@ public sealed class Chief
             _pathIndex = 0;
 
             Vector2 move = inputDirection.Normalized() * step;
-            MoveAxis(map, new Vector2(move.X, 0));
-            MoveAxis(map, new Vector2(0, move.Y));
+            Position = BodyMover.Move(map, Position, move);
             return;
         }
 
@@ -91,26 +80,4 @@ public sealed class Chief
         }
     }
 
-    /// <summary>Move em um eixo só, se a caixa do chefe continua livre nessa nova posição.</summary>
-    private void MoveAxis(MapData map, Vector2 d)
-    {
-        Vector2 candidate = Position + d;
-        if (BoxIsFree(map, candidate)) Position = candidate;
-    }
-
-    /// <summary>Testa os quatro cantos da caixa: o chefe não encosta em água, árvore ou construção.</summary>
-    private static bool BoxIsFree(MapData map, Vector2 center)
-    {
-        foreach (float sx in new[] { -HalfBox, HalfBox })
-        {
-            foreach (float sy in new[] { -HalfBox, HalfBox })
-            {
-                var corner = new Vector2I(
-                    Mathf.FloorToInt(center.X + sx),
-                    Mathf.FloorToInt(center.Y + sy));
-                if (!map.IsWalkable(corner)) return false;
-            }
-        }
-        return true;
-    }
 }

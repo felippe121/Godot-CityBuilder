@@ -86,11 +86,31 @@ public sealed class RunState
         return true;
     }
 
-    /// <summary>Adiciona materiais coletados. Valores negativos são ignorados.</summary>
+    /// <summary>Capacidade de armazenamento de materiais: 20, mais 20 por armazém construído.</summary>
+    public int StorageCapacity => RuleConstants.BaseStorage + WarehouseCount * RuleConstants.StoragePerWarehouse;
+
+    /// <summary>
+    /// Adiciona materiais coletados, limitados à capacidade. O excedente se perde.
+    /// Valores negativos são ignorados.
+    /// </summary>
     public void AddMaterials(int amount)
     {
         if (amount <= 0) return;
-        Materials += amount;
+        Materials = Math.Min(StorageCapacity, Materials + amount);
+    }
+
+    /// <summary>Adiciona alimento (ex.: caça, GDD §6/§8). Valores não positivos são ignorados.</summary>
+    public void AddFood(int amount)
+    {
+        if (amount <= 0) return;
+        Food += amount;
+    }
+
+    /// <summary>Perde alimento roubado por predador (GDD §8). Nunca deixa o estoque negativo.</summary>
+    public void LoseFood(int amount)
+    {
+        if (amount <= 0) return;
+        Food = Math.Max(0, Food - amount);
     }
 
     private void RecomputeRoster()

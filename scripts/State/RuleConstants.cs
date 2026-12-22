@@ -28,6 +28,10 @@ public static class RuleConstants
     // TODO: a quantidade inicial de materiais é indefinida no GDD (Pendências 5). Começa em 0.
     public const int InitialMaterials = 0;
 
+    // Ajuste do usuário (por áudio): sem armazém, cabem 20 materiais; cada armazém soma 20.
+    public const int BaseStorage = 20;
+    public const int StoragePerWarehouse = 20;
+
     // TODO: população e estoque iniciais não estão no GDD. Valores de teste.
     public const int InitialMembers = 20;
     public const int InitialFood = 100;
