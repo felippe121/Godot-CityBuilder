@@ -25,12 +25,48 @@ public sealed class Chief
 
     public bool IsMoving => _pathIndex < _path.Count;
 
+    /// <summary>Chefe dentro da oca descansando: escondido e parado até o jogador mover de novo.</summary>
+    public bool InShelter { get; private set; }
+
+    // Oca de destino do descanso (área e tamanho). Null quando o chefe não está indo descansar.
+    private Vector2I? _restAnchor;
+    private int _restW;
+    private int _restH;
+
     public void SetTarget(MapData map, Vector2I target)
     {
+        _restAnchor = null;
+        InShelter = false;
         _path.Clear();
         _pathIndex = 0;
         _path.AddRange(PathFinder.FindPath(map, Cell, target));
     }
+
+    /// <summary>
+    /// Manda o chefe descansar na oca (clique direito em cima dela): anda até a faixa ao redor da oca
+    /// e entra quando chega. Não faz nada se a oca não tem nenhuma entrada livre.
+    /// </summary>
+    public void RestIn(MapData map, Vector2I anchor, int w, int h)
+    {
+        for (int x = anchor.X - 1; x <= anchor.X + w; x++)
+            for (int y = anchor.Y - 1; y <= anchor.Y + h; y++)
+            {
+                var c = new Vector2I(x, y);
+                if (IsNextTo(c, anchor, w, h) && map.IsWalkable(c))
+                {
+                    SetTarget(map, c);
+                    _restAnchor = anchor;
+                    _restW = w;
+                    _restH = h;
+                    return;
+                }
+            }
+    }
+
+    private static bool IsNextTo(Vector2I c, Vector2I anchor, int w, int h) =>
+        c.X >= anchor.X - 1 && c.X <= anchor.X + w
+        && c.Y >= anchor.Y - 1 && c.Y <= anchor.Y + h
+        && !(c.X >= anchor.X && c.X < anchor.X + w && c.Y >= anchor.Y && c.Y < anchor.Y + h);
 
     /// <summary>Células tocadas pelos cantos da caixa do chefe (para não colocar construção sobre ele).</summary>
     public IEnumerable<Vector2I> BoxCells() => BodyMover.BoxCells(Position);
@@ -47,12 +83,24 @@ public sealed class Chief
 
         if (inputDirection != Vector2.Zero)
         {
-            // Cancela caminho automático quando o jogador usa o teclado.
+            // Cancela caminho automático e o descanso quando o jogador usa o teclado.
             _path.Clear();
             _pathIndex = 0;
+            _restAnchor = null;
+            InShelter = false;
 
             Vector2 move = inputDirection.Normalized() * step;
             Position = BodyMover.Move(map, Position, move);
+            return;
+        }
+
+        if (InShelter) return;
+
+        // Chegou à entrada da oca que pediu para descansar: entra.
+        if (!IsMoving && _restAnchor is Vector2I anchor && IsNextTo(Cell, anchor, _restW, _restH))
+        {
+            InShelter = true;
+            _restAnchor = null;
             return;
         }
 

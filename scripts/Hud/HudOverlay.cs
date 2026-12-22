@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Screens;
@@ -17,6 +18,13 @@ public partial class HudOverlay : CanvasLayer
     private Label _build;
     private Label _seed;
     private AlertFrame _alert;
+    private Button _speedButton;
+
+    /// <summary>Debug: alterna a velocidade do tempo entre x1 e x2.</summary>
+    public event Action DebugSpeedToggled;
+
+    /// <summary>Debug: conclui todas as construções em andamento.</summary>
+    public event Action DebugCompleteRequested;
 
     public override void _Ready()
     {
@@ -44,9 +52,36 @@ public partial class HudOverlay : CanvasLayer
         box.AddChild(_build);
         box.AddChild(_seed);
 
+        // Botões de debug: só em build de debug, como os atalhos F8/F10. Não pegam o foco do teclado.
+        if (OS.IsDebugBuild())
+        {
+            var debugBox = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            _speedButton = MakeDebugButton("Velocidade x1");
+            _speedButton.Pressed += () => DebugSpeedToggled?.Invoke();
+            var completeButton = MakeDebugButton("Concluir obras");
+            completeButton.Pressed += () => DebugCompleteRequested?.Invoke();
+            debugBox.AddChild(_speedButton);
+            debugBox.AddChild(completeButton);
+            box.AddChild(debugBox);
+        }
+
         _alert = new AlertFrame { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _alert.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(_alert);
+    }
+
+    /// <summary>Botão pequeno, na mesma escala de fonte dos rótulos do HUD. Não pega o foco do teclado.</summary>
+    private static Button MakeDebugButton(string text)
+    {
+        var b = new Button { Text = text, FocusMode = Control.FocusModeEnum.None };
+        b.AddThemeFontSizeOverride("font_size", 8);
+        return b;
+    }
+
+    /// <summary>Atualiza o texto do botão de velocidade (debug).</summary>
+    public void SetSpeedLabel(float scale)
+    {
+        if (_speedButton != null) _speedButton.Text = $"Velocidade x{scale:0}";
     }
 
     public void SetSeed(int seed)

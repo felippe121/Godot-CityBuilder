@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using Godot;
+using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Hud;
 using CityBuilder.Scripts.Procedural;
 using CityBuilder.Scripts.Rendering;
@@ -24,6 +26,7 @@ public partial class Main : Control
 
     private PixelMapView _world;
     private HudOverlay _hud;
+    private float _timeScale = 1f;
     private CanvasLayer _screenLayer;
     private Control _screen;
     private Mode _mode;
@@ -49,6 +52,8 @@ public partial class Main : Control
         _world.ProcessMode = ProcessModeEnum.Pausable;
         _hud.ProcessMode = ProcessModeEnum.Pausable;
         _world.ConstructionPlaced += OnConstructionPlaced;
+        _hud.DebugSpeedToggled += OnDebugSpeedToggled;
+        _hud.DebugCompleteRequested += OnDebugCompleteRequested;
 
         _screenLayer = new CanvasLayer { Layer = 10, ProcessMode = ProcessModeEnum.Always };
         AddChild(_screenLayer);
@@ -58,6 +63,14 @@ public partial class Main : Control
         if (shotPath != null)
         {
             CallDeferred(nameof(RunVisualCheck), shotPath);
+            return;
+        }
+
+        // Suíte visual: `-- --visual-suite=<pasta>` roda cenários, salva PNGs na pasta e sai com código 0/1.
+        string suiteDir = ReadArg("--visual-suite=");
+        if (suiteDir != null)
+        {
+            CallDeferred(nameof(RunVisualSuite), suiteDir);
             return;
         }
 
@@ -114,6 +127,99 @@ public partial class Main : Control
         GetTree().Quit();
     }
 
+    /// <summary>
+    /// Suíte visual: cenários com seed fixa. Cada um salva um PNG e confere pixels (paleta, contorno da obra)
+    /// e estado (membros dentro da oca). Imprime VISUAL_TEST PASS/FAIL e sai com código 1 se algo falhar.
+    /// </summary>
+    private async void RunVisualSuite(string dir)
+    {
+        System.IO.Directory.CreateDirectory(dir);
+        var lines = new System.Collections.Generic.List<string>();
+        bool allOk = true;
+        void Check(string name, bool ok, string detail)
+        {
+            allOk &= ok;
+            string line = $"VISUAL_TEST {(ok ? "PASS" : "FAIL")} {name} {detail}";
+            lines.Add(line);
+            GD.Print(line);
+        }
+
+        // 1. Cena base: sem construções. A tela só pode ter cores da paleta fora do HUD.
+        StartRunWithSeed(VisualReport.FixedSeed);
+        await WaitFrames(VisualReport.WarmupFrames);
+        Image baseFrame = SaveFrame(System.IO.Path.Combine(dir, "1_base.png"));
+        double offBase = VisualHelpers.OffPaletteRatio(baseFrame);
+        // Sprites de personagem e texto usam cores fora da paleta fixa; o limite acompanha o estado atual.
+        Check("paleta_base", offBase <= 0.05, $"fora_da_paleta={offBase:0.0000}");
+
+        // 2. Obra em andamento: a área da construção deve aparecer marcada (contorno escuro).
+        Vector2I? warehouseAnchor = FindFreeAnchor(BuildKind.Warehouse);
+        Check("obra_colocada", warehouseAnchor.HasValue, "");
+        if (warehouseAnchor.HasValue)
+        {
+            _world.CommitPlacement(BuildKind.Warehouse, warehouseAnchor.Value);
+            await WaitFrames(10);
+            Image obraFrame = SaveFrame(System.IO.Path.Combine(dir, "2_obra.png"));
+            // A área da obra tem que estar marcada: o perímetro da construção na cor de contorno.
+            Rect2 area = _world.FootprintOnScreen(warehouseAnchor.Value, BuildKind.Warehouse);
+            double marked = VisualHelpers.PerimeterMatchRatio(obraFrame, area, PixelPalette.Outline);
+            Check("obra_marcada", marked >= 0.9, $"perimetro_na_cor={marked:0.00}");
+            double offObra = VisualHelpers.OffPaletteRatio(obraFrame);
+            Check("paleta_obra", offObra <= 0.05, $"fora_da_paleta={offObra:0.0000}");
+        }
+
+        // 3. Noite com oca construída: membros entram na oca para descansar (ficam escondidos).
+        StartRunWithSeed(VisualReport.FixedSeed);
+        _run.Tick(2.5 * RuleConstants.SecondsPerQuarter);
+        Vector2I? dormAnchor = FindFreeAnchor(BuildKind.Dormitory);
+        Check("oca_colocada", dormAnchor.HasValue, "");
+        if (dormAnchor.HasValue)
+        {
+            _world.CommitPlacement(BuildKind.Dormitory, dormAnchor.Value);
+            _map.Advance(BuildCatalog.BuildSeconds);
+            _timeScale = 2f; // acelera o tempo do jogo para a noite render sem esperar 30 s reais
+            await WaitFrames(420);
+            _timeScale = 1f;
+            SaveFrame(System.IO.Path.Combine(dir, "3_noite_oca.png"));
+            int dentro = _village.Villagers.Count(a => a.InShelter);
+            int descansando = _village.Villagers.Count(a => a.Activity == VillagerActivity.Resting);
+            Check("membros_na_oca", dentro > 0, $"dentro={dentro} descansando={descansando}");
+            Check("membros_dentro_sao_descansando", _village.Villagers.All(a => !a.InShelter || a.Activity == VillagerActivity.Resting),
+                "");
+        }
+
+        string report = string.Join("\n", lines) + $"\nVISUAL_SUITE {(allOk ? "OK" : "FALHOU")}";
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "resultado.txt"), report + "\n");
+        GD.Print($"VISUAL_SUITE {(allOk ? "OK" : "FALHOU")} saida={dir}");
+        GetTree().Quit(allOk ? 0 : 1);
+    }
+
+    private async System.Threading.Tasks.Task WaitFrames(int frames)
+    {
+        for (int i = 0; i < frames; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private Image SaveFrame(string path)
+    {
+        Image frame = GetViewport().GetTexture().GetImage();
+        frame.SavePng(path);
+        return frame;
+    }
+
+    /// <summary>Âncora perto do spawn onde a construção cabe (mesma busca de PlaceDemoConstructions).</summary>
+    private Vector2I? FindFreeAnchor(BuildKind kind)
+    {
+        for (int r = 3; r < 12; r++)
+        for (int x = -r; x <= r; x++)
+        for (int y = -r; y <= r; y++)
+        {
+            var anchor = new Vector2I(_map.Spawn.X + x, _map.Spawn.Y + y);
+            if (_map.CanPlace(kind, anchor)) return anchor;
+        }
+        return null;
+    }
+
     private async void RunVisualCheck(string path)
     {
         StartRunWithSeed(VisualReport.FixedSeed);
@@ -134,9 +240,12 @@ public partial class Main : Control
         GetTree().Quit();
     }
 
-    public override void _Process(double delta)
+    public override void _Process(double frameDelta)
     {
         if (_mode != Mode.Playing) return;
+
+        // Debug: o tempo do jogo pode andar em dobro (botão "Velocidade"). Não afeta a tela nem o relógio real.
+        double delta = frameDelta * _timeScale;
 
         _run.Tick(delta);
         _village.Update(_map, _run, (float)delta);
@@ -145,7 +254,7 @@ public partial class Main : Control
 
         if (_alertTimer > 0)
         {
-            _alertTimer -= (float)delta;
+            _alertTimer -= (float)frameDelta;
             if (_alertTimer <= 0) _run.AttackAlert = false;
         }
 
@@ -198,6 +307,21 @@ public partial class Main : Control
             return;
         }
 
+    }
+
+    /// <summary>Debug: alterna a velocidade do tempo entre x1 e x2.</summary>
+    private void OnDebugSpeedToggled()
+    {
+        _timeScale = _timeScale > 1f ? 1f : 2f;
+        _hud.SetSpeedLabel(_timeScale);
+    }
+
+    /// <summary>Debug: conclui todas as construções em andamento.</summary>
+    private void OnDebugCompleteRequested()
+    {
+        if (_map == null) return;
+        _map.Advance(BuildCatalog.BuildSeconds);
+        UpdateWarehouses();
     }
 
     /// <summary>

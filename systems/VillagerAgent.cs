@@ -54,6 +54,17 @@ public sealed class VillagerAgent
     /// <summary>Para quem descansa à noite: índice da oca (Dormitório) com vaga. -1 se não tem vaga.</summary>
     public int ShelterIndex { get; set; } = -1;
 
+    /// <summary>Quem entrou na oca para descansar: fica escondido e não anda.</summary>
+    public bool InShelter { get; set; }
+
+    /// <summary>Reposiciona o membro (usado ao empurrar para fora de uma construção). Limpa o caminho.</summary>
+    public void Teleport(Vector2 position)
+    {
+        Position = position;
+        ClearPath();
+        RetryInSeconds = 0;
+    }
+
     /// <summary>Tempo (s) antes de tentar de novo um destino que falhou.</summary>
     public float RetryInSeconds { get; set; }
 

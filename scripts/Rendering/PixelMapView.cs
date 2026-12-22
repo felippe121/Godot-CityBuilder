@@ -139,10 +139,21 @@ public partial class PixelMapView : Control
     /// <summary>Efetiva a colocação já paga por Main. Desmarca a seleção só se der certo.</summary>
     public bool CommitPlacement(BuildKind kind, Vector2I anchor)
     {
-        if (_map == null || !_map.Place(kind, anchor)) return false;
+        if (_map == null || !_map.CanPlace(kind, anchor)) return false;
+        (int w, int h) = BuildCatalog.Footprint(kind);
+        _village?.PushMembersOut(_map, anchor, w, h);
+        if (!_map.Place(kind, anchor)) return false;
         _selection.Deselect();
         QueueRedraw();
         return true;
+    }
+
+    /// <summary>Área de uma construção na tela, em coordenadas lógicas (320x180): para testes visuais.</summary>
+    public Rect2 FootprintOnScreen(Vector2I anchor, BuildKind kind)
+    {
+        (int w, int h) = BuildCatalog.Footprint(kind);
+        Vector2 offset = Size / 2 - CameraPixel();
+        return new Rect2(new Vector2(anchor.X * TilePx, anchor.Y * TilePx) + offset, new Vector2(w * TilePx, h * TilePx));
     }
 
     /// <summary>Entrega a simulação da vila. A view lê <c>Villagers</c> a cada quadro.</summary>
@@ -195,9 +206,20 @@ public partial class PixelMapView : Control
         if (e is not InputEventMouseButton mb || !mb.Pressed) return;
 
         // Clique direito: o chefe anda até a célula (mesmo com construção selecionada).
+        // Em cima de uma oca construída, ele vai descansar dentro dela.
         if (mb.ButtonIndex == MouseButton.Right)
         {
-            _chief.SetTarget(_map, ScreenToCell(mb.Position));
+            Vector2I cell = ScreenToCell(mb.Position);
+            MapData.Structure? shelter = ShelterAt(cell);
+            if (shelter is not null)
+            {
+                (int sw, int sh) = BuildCatalog.Footprint(shelter.Kind);
+                _chief.RestIn(_map, shelter.Anchor, sw, sh);
+            }
+            else
+            {
+                _chief.SetTarget(_map, cell);
+            }
             AcceptEvent();
             return;
         }
@@ -260,13 +282,7 @@ public partial class PixelMapView : Control
             if (c.X >= anchor.X && c.X < anchor.X + w && c.Y >= anchor.Y && c.Y < anchor.Y + h)
                 return false;
         }
-        // Mesma regra para os membros: não cobrir quem está andando ou parado na área.
-        if (_village != null)
-        {
-            for (int dx = 0; dx < w; dx++)
-                for (int dy = 0; dy < h; dy++)
-                    if (_village.IsOccupied(new Vector2I(anchor.X + dx, anchor.Y + dy))) return false;
-        }
+        // Membros não bloqueiam a construção: quem estiver na área é empurrado para fora ao colocar (CommitPlacement).
         return true;
     }
 
@@ -355,7 +371,8 @@ public partial class PixelMapView : Control
             bool stepB = frame % 2 == 1;
             foreach (VillagerAgent v in _village.Villagers)
             {
-                if (!IsVisiblePoint(v.Position)) continue;
+                // Quem está dentro da oca descansando não aparece.
+                if (v.InShelter || !IsVisiblePoint(v.Position)) continue;
                 int vi = Wrap(v.Variant, SpriteFactory.MemberVariants);
                 // Virado para a esquerda: usa a arte já espelhada (sem largura negativa no desenho).
                 Texture2D tex = v.FacingLeft
@@ -368,7 +385,8 @@ public partial class PixelMapView : Control
 
         // O chefe é desenhado no mesmo critério: pés = base da célula dele.
         Vector2 chiefBottom = new Vector2(_chief.Position.X * TilePx, (_chief.Position.Y + 0.5f) * TilePx);
-        AddSprite(_chief.Position.Y + 0.5f, order++, _chiefTile, chiefBottom, offset, Colors.White);
+        if (!_chief.InShelter)
+            AddSprite(_chief.Position.Y + 0.5f, order++, _chiefTile, chiefBottom, offset, Colors.White);
 
         _sprites.Sort((a, b) =>
         {
@@ -425,11 +443,30 @@ public partial class PixelMapView : Control
             return;
         }
 
+        // Marcação da área: a obra mostra onde a construção vai terminar, desde o início.
+        (int fw, int fh) = BuildCatalog.Footprint(s.Kind);
+        // Cor escura (Outline): a areia tem a mesma cor de Straw, então a marcação sumiria no chão.
+        DrawRect(new Rect2(pos, new Vector2(fw * TilePx, fh * TilePx)), PixelPalette.Outline, filled: false, width: 1f);
+
         float shown = size.Y * (s.Progress / BuildCatalog.BuildSeconds);
         if (shown <= 0f) return;
         DrawTextureRectRegion(tex,
             new Rect2(pos.X, pos.Y + size.Y - shown, size.X, shown),
             new Rect2(0, size.Y - shown, size.X, shown));
+    }
+
+    /// <summary>Oca construída (Dormitório ou oca grande) que cobre a célula, ou null.</summary>
+    private MapData.Structure? ShelterAt(Vector2I cell)
+    {
+        if (_map == null) return null;
+        foreach (MapData.Structure s in _map.Structures)
+        {
+            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || !s.IsBuilt) continue;
+            (int w, int h) = BuildCatalog.Footprint(s.Kind);
+            if (cell.X >= s.Anchor.X && cell.X < s.Anchor.X + w && cell.Y >= s.Anchor.Y && cell.Y < s.Anchor.Y + h)
+                return s;
+        }
+        return null;
     }
 
     /// <summary>Desenha o terreno de uma célula, ou névoa se ela não foi explorada.</summary>

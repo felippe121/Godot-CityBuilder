@@ -114,7 +114,7 @@ public sealed class VillageSimulation
                 PickPatrolTarget(map, agent);
                 break;
             case VillagerActivity.Idle:
-                if (agent.Cell != map.Spawn) GoTo(map, agent, map.Spawn);
+                PickIdleWanderTarget(map, agent);
                 break;
             case VillagerActivity.Resting:
                 RestAtShelter(map, agent);
@@ -123,8 +123,8 @@ public sealed class VillageSimulation
     }
 
     /// <summary>
-    /// Descanso à noite: vai para a célula livre encostada na oca com vaga. A área da oca não é
-    /// caminhável, então "dentro da oca" é ficar na faixa de 1 célula ao redor dela.
+    /// Descanso à noite: vai até a oca com vaga e entra nela (fica escondido até o dia). A área da oca
+    /// não é caminhável, então a entrada é a faixa de 1 célula ao redor dela.
     /// </summary>
     private void RestAtShelter(MapData map, VillagerAgent agent)
     {
@@ -136,7 +136,12 @@ public sealed class VillageSimulation
         }
 
         Shelter shelter = shelters[agent.ShelterIndex];
-        if (IsNextToShelter(agent.Cell, shelter)) return;
+        if (IsNextToShelter(agent.Cell, shelter))
+        {
+            agent.InShelter = true;
+            agent.ClearPath();
+            return;
+        }
 
         Vector2I? entry = ShelterEntry(map, shelter);
         if (entry is Vector2I cell)
@@ -147,6 +152,43 @@ public sealed class VillageSimulation
         {
             agent.RetryInSeconds = RetryDelaySeconds;
         }
+    }
+
+    /// <summary>
+    /// Empurra membros que estão sobre a área (ax, ay, w, h) para a célula livre mais próxima, fora dela.
+    /// Chamado ao colocar uma construção: ela começa mesmo com membros na área.
+    /// </summary>
+    public void PushMembersOut(MapData map, Vector2I anchor, int w, int h)
+    {
+        bool InArea(Vector2I c) => c.X >= anchor.X && c.X < anchor.X + w && c.Y >= anchor.Y && c.Y < anchor.Y + h;
+
+        foreach (VillagerAgent agent in _villagers)
+        {
+            bool overlaps = false;
+            foreach (Vector2I c in BodyMover.BoxCells(agent.Position))
+                if (InArea(c)) { overlaps = true; break; }
+            if (!overlaps) continue;
+
+            Vector2I? free = NearestFreeCell(map, agent.Cell, InArea, 8);
+            if (free is Vector2I target)
+            {
+                agent.Teleport(new Vector2(target.X + 0.5f, target.Y + 0.5f));
+            }
+        }
+    }
+
+    /// <summary>Célula caminhável mais próxima de origin, fora da área excluída, em até raio células (Chebyshev).</summary>
+    private static Vector2I? NearestFreeCell(MapData map, Vector2I origin, Func<Vector2I, bool> excluded, int radius)
+    {
+        for (int r = 0; r <= radius; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                    var c = new Vector2I(origin.X + dx, origin.Y + dy);
+                    if (!excluded(c) && map.IsWalkable(c)) return c;
+                }
+        return null;
     }
 
     private void AssignActivities(MapData map, bool night, int builtWarehouses)
@@ -163,6 +205,7 @@ public sealed class VillageSimulation
             agent.Activity = VillageRules.ActivityFor(i, members, night, isGuard);
             agent.PostIndex = isGuard ? guardOwner[i] : -1;
             agent.ShelterIndex = -1;
+            agent.InShelter = false;
 
             // Quem descansa precisa de vaga numa oca. Sem vaga, não descansa: fica ocioso.
             if (agent.Activity == VillagerActivity.Resting)
@@ -217,6 +260,25 @@ public sealed class VillageSimulation
             list.Add(new Shelter(s.Anchor, w, h, capacity));
         }
         return list;
+    }
+
+    /// <summary>
+    /// Ocioso (preguiçoso ou sem vaga) anda devagar pela área em volta, sem trabalhar: não fica parado.
+    /// </summary>
+    private void PickIdleWanderTarget(MapData map, VillagerAgent agent)
+    {
+        const int IdleRadius = 5;
+        Vector2I origin = agent.Cell;
+        for (int attempt = 0; attempt < TargetAttempts; attempt++)
+        {
+            var target = new Vector2I(origin.X + _rng.Next(-IdleRadius, IdleRadius + 1), origin.Y + _rng.Next(-IdleRadius, IdleRadius + 1));
+            if (target == origin || !map.IsWalkable(target)) continue;
+            List<Vector2I> path = PathFinder.FindPath(map, origin, target);
+            if (path.Count == 0) continue;
+            agent.SetPath(path);
+            return;
+        }
+        agent.RetryInSeconds = RetryDelaySeconds;
     }
 
     private void PickForagingTarget(MapData map, VillagerAgent agent)
