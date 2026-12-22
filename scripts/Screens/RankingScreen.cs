@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 
 namespace CityBuilder.Scripts.Screens;
 
@@ -21,26 +21,26 @@ public partial class RankingScreen : Control
     {
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
-        AddChild(UiKit.MakeBackdrop(AsciiStyle.Background));
+        AddChild(UiKit.MakeBackdrop(PixelPalette.Background));
 
-        var (center, box) = UiKit.MakeCenteredColumn(12);
+        var (center, box) = UiKit.MakeCenteredColumn(6);
         AddChild(center);
 
-        box.AddChild(UiKit.MakeLabel("RANKING", 40, AsciiStyle.BeigeBright));
+        box.AddChild(UiKit.MakeLabel("RANKING", 12, PixelPalette.StrawLight));
 
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(420, 360),
+            CustomMinimumSize = new Vector2(200, 100),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         var list = new VBoxContainer();
-        list.AddThemeConstantOverride("separation", 6);
+        list.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(list);
         box.AddChild(scroll);
 
         if (_scores.Count == 0)
         {
-            list.AddChild(UiKit.MakeLabel("Nenhuma pontuação ainda", 18, AsciiStyle.BeigeDim));
+            list.AddChild(UiKit.MakeLabel("Nenhuma pontuação ainda", 8, PixelPalette.Wood));
         }
         else
         {
@@ -48,8 +48,8 @@ public partial class RankingScreen : Control
             {
                 // Formato fixo, como placar de fliperama.
                 string line = $"{i + 1,3}.  {_scores[i],10:D8}";
-                Color color = i == 0 ? AsciiStyle.ChiefColor : AsciiStyle.BeigeBright;
-                list.AddChild(UiKit.MakeLabel(line, 20, color, HorizontalAlignment.Left));
+                Color color = i == 0 ? PixelPalette.Sand : PixelPalette.StrawLight;
+                list.AddChild(UiKit.MakeLabel(line, 8, color, HorizontalAlignment.Left));
             }
         }
 

@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 
 namespace CityBuilder.Scripts.Screens;
 
@@ -13,7 +13,7 @@ public partial class MainMenuScreen : Control
     {
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
-        AddChild(UiKit.MakeBackdrop(AsciiStyle.Background));
+        AddChild(UiKit.MakeBackdrop(PixelPalette.Background));
 
         var (center, box) = UiKit.MakeCenteredColumn();
         AddChild(center);

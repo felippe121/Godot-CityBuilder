@@ -17,6 +17,10 @@ public sealed class MapConfig
     public int AnimalCount { get; init; } = 24;
     public int GatherPointCount { get; init; } = 16;
 
+    // TODO: quantidade de onças e distância mínima do spawn não estão no GDD. Valores de teste.
+    public int PredatorCount { get; init; } = 2;
+    public int PredatorMinDistance { get; init; } = 15;
+
     // Raio livre em volta do ponto de partida do chefe (sem água e árvores). TODO: validar.
     public int SpawnClearRadius { get; init; } = 3;
 }

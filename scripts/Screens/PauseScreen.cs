@@ -1,5 +1,5 @@
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 
 namespace CityBuilder.Scripts.Screens;
 
@@ -11,12 +11,12 @@ public partial class PauseScreen : Control
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
 
-        var shade = UiKit.MakeBackdrop(new Color(AsciiStyle.Background, 0.7f));
+        var shade = UiKit.MakeBackdrop(new Color(PixelPalette.Background, 0.7f));
         AddChild(shade);
 
-        var (center, box) = UiKit.MakeCenteredColumn(12);
+        var (center, box) = UiKit.MakeCenteredColumn(6);
         AddChild(center);
-        box.AddChild(UiKit.MakeLabel("PAUSA", 40, AsciiStyle.BeigeBright));
-        box.AddChild(UiKit.MakeLabel("Esc para continuar", 16, AsciiStyle.BeigeMid));
+        box.AddChild(UiKit.MakeLabel("PAUSA", 12, PixelPalette.StrawLight));
+        box.AddChild(UiKit.MakeLabel("Esc para continuar", 8, PixelPalette.Straw));
     }
 }

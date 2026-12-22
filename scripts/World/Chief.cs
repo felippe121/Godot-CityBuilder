@@ -7,7 +7,7 @@ namespace CityBuilder.Scripts.World;
 
 /// <summary>
 /// Chefe do jogador. Posição contínua em coordenadas de grade (célula = floor).
-/// Anda por teclado (direção de tela) ou por caminho gerado por clique direito.
+/// Anda por teclado (direção de grade, ortogonal) ou por caminho gerado por clique direito.
 /// </summary>
 public sealed class Chief
 {
@@ -32,24 +32,28 @@ public sealed class Chief
         _path.AddRange(PathFinder.FindPath(map, Cell, target));
     }
 
-    /// <param name="screenInput">Direção em tela: x = direita, y = baixo, componentes em -1..1.</param>
-    public void Step(MapData map, Vector2 screenInput, float delta)
+    /// <summary>Meia largura da caixa de colisão do chefe, em células (sprite 16 px = 1 célula).</summary>
+    private const float HalfBox = 0.4f;
+
+    /// <summary>
+    /// Avança um quadro. O teclado já vem em coordenadas de grade (x = direita, y = baixo),
+    /// então o movimento é direto, sem transformação. A direção é normalizada (velocidade
+    /// igual em diagonal) e o movimento é separado por eixo, para deslizar ao longo de paredes.
+    /// </summary>
+    /// <param name="inputDirection">Direção de grade, componentes em -1..1.</param>
+    public void Step(MapData map, Vector2 inputDirection, float delta)
     {
         float step = RuleConstants.ChiefSpeed * delta;
 
-        if (screenInput != Vector2.Zero)
+        if (inputDirection != Vector2.Zero)
         {
             // Cancela caminho automático quando o jogador usa o teclado.
             _path.Clear();
             _pathIndex = 0;
 
-            // Inversa da projeção diamante: tela (a, b) -> grade (cx, cy).
-            var gridDir = new Vector2(
-                (screenInput.X + screenInput.Y) * 0.5f,
-                (screenInput.Y - screenInput.X) * 0.5f).Normalized() * step;
-
-            MoveAxis(map, new Vector2(gridDir.X, 0));
-            MoveAxis(map, new Vector2(0, gridDir.Y));
+            Vector2 move = inputDirection.Normalized() * step;
+            MoveAxis(map, new Vector2(move.X, 0));
+            MoveAxis(map, new Vector2(0, move.Y));
             return;
         }
 
@@ -70,10 +74,26 @@ public sealed class Chief
         }
     }
 
+    /// <summary>Move em um eixo só, se a caixa do chefe continua livre nessa nova posição.</summary>
     private void MoveAxis(MapData map, Vector2 d)
     {
         Vector2 candidate = Position + d;
-        var cell = new Vector2I(Mathf.FloorToInt(candidate.X), Mathf.FloorToInt(candidate.Y));
-        if (map.IsWalkable(cell)) Position = candidate;
+        if (BoxIsFree(map, candidate)) Position = candidate;
+    }
+
+    /// <summary>Testa os quatro cantos da caixa: o chefe não encosta em água, árvore ou construção.</summary>
+    private static bool BoxIsFree(MapData map, Vector2 center)
+    {
+        foreach (float sx in new[] { -HalfBox, HalfBox })
+        {
+            foreach (float sy in new[] { -HalfBox, HalfBox })
+            {
+                var corner = new Vector2I(
+                    Mathf.FloorToInt(center.X + sx),
+                    Mathf.FloorToInt(center.Y + sy));
+                if (!map.IsWalkable(corner)) return false;
+            }
+        }
+        return true;
     }
 }

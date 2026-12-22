@@ -1,5 +1,5 @@
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Screens;
 using CityBuilder.Scripts.State;
 
@@ -23,14 +23,14 @@ public partial class HudOverlay : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
-        var box = new VBoxContainer { Position = new Vector2(16, 12), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var box = new VBoxContainer { Position = new Vector2(4, 4), MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(box);
 
-        _members = UiKit.MakeLabel("", 18, AsciiStyle.BeigeBright, HorizontalAlignment.Left);
-        _food = UiKit.MakeLabel("", 18, AsciiStyle.BeigeBright, HorizontalAlignment.Left);
-        _cost = UiKit.MakeLabel("", 18, AsciiStyle.BeigeMid, HorizontalAlignment.Left);
-        _day = UiKit.MakeLabel("", 16, AsciiStyle.BeigeMid, HorizontalAlignment.Left);
-        _seed = UiKit.MakeLabel("", 14, AsciiStyle.BeigeDim, HorizontalAlignment.Left);
+        _members = UiKit.MakeLabel("", 8, PixelPalette.StrawLight, HorizontalAlignment.Left);
+        _food = UiKit.MakeLabel("", 8, PixelPalette.StrawLight, HorizontalAlignment.Left);
+        _cost = UiKit.MakeLabel("", 8, PixelPalette.Straw, HorizontalAlignment.Left);
+        _day = UiKit.MakeLabel("", 8, PixelPalette.Straw, HorizontalAlignment.Left);
+        _seed = UiKit.MakeLabel("", 6, PixelPalette.Wood, HorizontalAlignment.Left);
         box.AddChild(_members);
         box.AddChild(_food);
         box.AddChild(_cost);

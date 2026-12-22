@@ -8,10 +8,22 @@
 - **Objetivo:** sobreviver o máximo possível e acumular pontos.
 
 ## 2. Visual
-- Estilo ASCII.
-- Paleta de cores baseada em bege.
-- Perspectiva diamante (isométrica).
-- Aparências (cores, símbolos, etc.) podem ser previamente escolhidas.
+- Estilo pixel art, em 2D.
+- Resolução interna de 320 × 180 px, ampliada com vizinho mais próximo (pixels nítidos).
+- Perspectiva ortogonal, sem isometria. A movimentação segue a grade reta.
+- Tamanhos: tiles de terreno 16 × 16; personagens 16 × 16; árvores 16 × 24; animais pequenos 8 × 8; onça 24 × 16; oca 48 × 32.
+- Contornos escuros de 1 px nos objetos (personagens, árvores, animais, construções). Terreno sem contorno.
+- No máximo 3 ou 4 tonalidades por material.
+- Pouca textura e formas facilmente reconhecíveis.
+- Vegetação modular, construída com tiles reutilizáveis.
+- Paleta fixa (hex):
+  - Floresta: 30452C, 527543, 82AB55, A9C780.
+  - Estruturas e contornos: 353936, 686C6D, B68D50, D2B078.
+  - Terreno e água: CFDDB4, E2E7BC, 527C77, 86B0A0.
+  - Exceção: vermelho do alerta de ataque (fora da paleta, só nesse uso).
+- Todo o visual é gerado proceduralmente em código, sem arquivos de imagem de terreno ou personagens.
+- Névoa de exploração: célula não explorada é escura; célula explorada fora da visão mostra só a marca do terreno, em cor sólida da paleta.
+- Aparências (cores, formas) podem ser ajustadas, mas continuam dentro da paleta.
 
 ## 3. Procedural
 - Tudo é procedural: mapa, eventos, visual, inimigos e demais elementos.

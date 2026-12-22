@@ -1,6 +1,6 @@
 using System;
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 
 namespace CityBuilder.Scripts.Screens;
 
@@ -25,15 +25,15 @@ public partial class GameOverScreen : Control
     {
         SetAnchorsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
-        AddChild(UiKit.MakeBackdrop(AsciiStyle.Background));
+        AddChild(UiKit.MakeBackdrop(PixelPalette.Background));
 
-        var (center, box) = UiKit.MakeCenteredColumn(10);
+        var (center, box) = UiKit.MakeCenteredColumn(6);
         AddChild(center);
 
-        box.AddChild(UiKit.MakeLabel("FIM DE JOGO", 40, AsciiStyle.BeigeBright));
-        box.AddChild(UiKit.MakeLabel($"Segundos sobrevividos: {(long)_seconds}", 18, AsciiStyle.BeigeMid));
-        box.AddChild(UiKit.MakeLabel($"Soma da população: {_populationSum}", 18, AsciiStyle.BeigeMid));
-        box.AddChild(UiKit.MakeLabel($"Pontuação: {_score}", 24, AsciiStyle.ChiefColor));
+        box.AddChild(UiKit.MakeLabel("FIM DE JOGO", 12, PixelPalette.StrawLight));
+        box.AddChild(UiKit.MakeLabel($"Segundos sobrevividos: {(long)_seconds}", 8, PixelPalette.Straw));
+        box.AddChild(UiKit.MakeLabel($"Soma da população: {_populationSum}", 8, PixelPalette.Straw));
+        box.AddChild(UiKit.MakeLabel($"Pontuação: {_score}", 12, PixelPalette.Sand));
 
         Button ranking = UiKit.MakeButton("Ranking");
         ranking.Pressed += () => RankingRequested?.Invoke();

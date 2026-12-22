@@ -5,6 +5,7 @@ using CityBuilder.Scripts.Procedural;
 using CityBuilder.Scripts.Rendering;
 using CityBuilder.Scripts.Screens;
 using CityBuilder.Scripts.State;
+using CityBuilder.Scripts.Tools;
 
 namespace CityBuilder.Scripts;
 
@@ -19,7 +20,7 @@ public partial class Main : Control
     // TODO: duração do alerta de ataque não está no GDD. Valor usado só pelo atalho de debug (F8).
     private const float DebugAlertSeconds = 3f;
 
-    private AsciiMapView _world;
+    private PixelMapView _world;
     private HudOverlay _hud;
     private CanvasLayer _screenLayer;
     private Control _screen;
@@ -38,7 +39,7 @@ public partial class Main : Control
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.FullRect);
 
-        _world = GetNode<AsciiMapView>("World");
+        _world = GetNode<PixelMapView>("World");
         _hud = GetNode<HudOverlay>("Hud");
         _world.ProcessMode = ProcessModeEnum.Pausable;
         _hud.ProcessMode = ProcessModeEnum.Pausable;
@@ -46,7 +47,62 @@ public partial class Main : Control
         _screenLayer = new CanvasLayer { Layer = 10, ProcessMode = ProcessModeEnum.Always };
         AddChild(_screenLayer);
 
+        // Verificação visual: `-- --visual-check=<arquivo.png>` gera o mapa com seed fixa, salva a tela e sai.
+        string shotPath = ReadVisualCheckArg();
+        if (shotPath != null)
+        {
+            CallDeferred(nameof(RunVisualCheck), shotPath);
+            return;
+        }
+
+        // Verificação visual da vinheta: `-- --intro-check=<arquivo.png> --intro-at=<segundos>`.
+        string introShot = ReadArg("--intro-check=");
+        if (introShot != null)
+        {
+            float at = float.Parse(ReadArg("--intro-at=") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
+            CallDeferred(nameof(RunIntroCheck), introShot, at);
+            return;
+        }
+
         ShowIntro();
+    }
+
+    private static string ReadVisualCheckArg() => ReadArg("--visual-check=");
+
+    private static string ReadArg(string prefix)
+    {
+        foreach (string arg in OS.GetCmdlineUserArgs())
+            if (arg.StartsWith(prefix)) return arg[prefix.Length..];
+        return null;
+    }
+
+    private async void RunIntroCheck(string path, float at)
+    {
+        SetWorldVisible(false);
+        var intro = new ScorpiusIntro();
+        ShowScreen(intro);
+        intro.Seek(at);
+        for (int i = 0; i < 3; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        GetViewport().GetTexture().GetImage().SavePng(path);
+        GD.Print($"INTRO_CHECK t={at} saved={path}");
+        GetTree().Quit();
+    }
+
+    private async void RunVisualCheck(string path)
+    {
+        StartRunWithSeed(VisualReport.FixedSeed);
+        for (int i = 0; i < VisualReport.WarmupFrames; i++)
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        Image frame = GetViewport().GetTexture().GetImage();
+        frame.SavePng(path);
+        GD.Print(VisualReport.Analyze(frame));
+
+        frame.Resize(frame.GetWidth() * 6, frame.GetHeight() * 6, Image.Interpolation.Nearest);
+        frame.SavePng(System.IO.Path.ChangeExtension(path, ".x6.png"));
+        GetTree().Quit();
     }
 
     public override void _Process(double delta)
@@ -98,7 +154,7 @@ public partial class Main : Control
     {
         _mode = Mode.Intro;
         SetWorldVisible(false);
-        var intro = new IntroScreen();
+        var intro = new ScorpiusIntro();
         intro.Finished += ShowMenu;
         ShowScreen(intro);
     }
@@ -113,9 +169,10 @@ public partial class Main : Control
         ShowScreen(menu);
     }
 
-    private void StartRun()
+    private void StartRun() => StartRunWithSeed(new Random().Next());
+
+    private void StartRunWithSeed(int seed)
     {
-        int seed = new Random().Next();
         MapData map = MapGenerator.Generate(seed, new MapConfig());
 
         _run = new RunState();

@@ -1,9 +1,9 @@
 using Godot;
-using CityBuilder.Scripts.Rendering;
+using CityBuilder.Scripts.Art;
 
 namespace CityBuilder.Scripts.Screens;
 
-/// <summary>Helpers de UI construídos em código (paleta bege, fonte monoespaçada).</summary>
+/// <summary>Helpers de UI construídos em código (paleta pixel art, fonte do sistema).</summary>
 public static class UiKit
 {
     private static SystemFont _mono;
@@ -47,19 +47,19 @@ public static class UiKit
         var button = new Button
         {
             Text = text,
-            CustomMinimumSize = new Vector2(260, 48),
+            CustomMinimumSize = new Vector2(120, 18),
             FocusMode = Control.FocusModeEnum.All,
         };
         button.AddThemeFontOverride("font", Mono);
-        button.AddThemeFontSizeOverride("font_size", 20);
-        button.AddThemeColorOverride("font_color", AsciiStyle.BeigeBright);
-        button.AddThemeColorOverride("font_hover_color", AsciiStyle.ChiefColor);
-        button.AddThemeColorOverride("font_focus_color", AsciiStyle.ChiefColor);
+        button.AddThemeFontSizeOverride("font_size", 8);
+        button.AddThemeColorOverride("font_color", PixelPalette.StrawLight);
+        button.AddThemeColorOverride("font_hover_color", PixelPalette.Sand);
+        button.AddThemeColorOverride("font_focus_color", PixelPalette.Sand);
         return button;
     }
 
     /// <summary>Contêiner central em tela cheia, para empilhar títulos e botões.</summary>
-    public static (CenterContainer center, VBoxContainer box) MakeCenteredColumn(int separation = 16)
+    public static (CenterContainer center, VBoxContainer box) MakeCenteredColumn(int separation = 8)
     {
         var center = new CenterContainer();
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);

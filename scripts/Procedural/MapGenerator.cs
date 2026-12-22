@@ -46,6 +46,9 @@ public static class MapGenerator
         map.Spawn = spawn;
         ClearAround(map, spawn, config.SpawnClearRadius);
 
+        PlaceOcaNearSpawn(map, spawn);
+        PlaceOnWalkable(map, rng, config.PredatorCount, map.Predators, spawn, config.PredatorMinDistance);
+
         PlaceOnWalkable(map, rng, config.AnimalCount, map.Animals, spawn, 6);
         PlaceOnWalkable(map, rng, config.GatherPointCount, map.GatherPoints, spawn, 4);
 
@@ -129,6 +132,35 @@ public static class MapGenerator
                     map.Terrain[c.X, c.Y] = TerrainType.Ground;
             }
         }
+    }
+
+    /// <summary>
+    /// Uma oca perto do spawn: tenta alguns deslocamentos (em relação ao spawn) e usa o primeiro
+    /// cuja área inteira seja caminhável. Se nenhum couber, não coloca oca nesta partida.
+    /// </summary>
+    private static void PlaceOcaNearSpawn(MapData map, Vector2I spawn)
+    {
+        // Preferência: 4 células à direita e 3 acima do spawn; depois alternativas.
+        Vector2I[] offsets =
+        {
+            new(4, -3), new(4, 3), new(-7, -3), new(-7, 3), new(-3, -6), new(-3, 4),
+        };
+
+        foreach (Vector2I offset in offsets)
+        {
+            Vector2I anchor = spawn + offset;
+            if (!FootprintWalkable(map, anchor, MapData.OcaFootprint)) continue;
+            map.AddBuilding(anchor, MapData.OcaFootprint);
+            return;
+        }
+    }
+
+    private static bool FootprintWalkable(MapData map, Vector2I anchor, Vector2I size)
+    {
+        for (int dx = 0; dx < size.X; dx++)
+            for (int dy = 0; dy < size.Y; dy++)
+                if (!map.IsWalkable(new Vector2I(anchor.X + dx, anchor.Y + dy))) return false;
+        return true;
     }
 
     private static void PlaceOnWalkable(MapData map, Random rng, int count, List<Vector2I> target,

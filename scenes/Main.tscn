@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/Main.cs" id="1_main"]
-[ext_resource type="Script" path="res://scripts/Rendering/AsciiMapView.cs" id="2_world"]
+[ext_resource type="Script" path="res://scripts/Rendering/PixelMapView.cs" id="2_world"]
 [ext_resource type="Script" path="res://scripts/Hud/HudOverlay.cs" id="3_hud"]
 
 [node name="Main" type="Control"]
