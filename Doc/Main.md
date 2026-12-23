@@ -53,7 +53,7 @@
 - **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia). Todos precisam descansar: à noite, todos; de dia, só os vigias.
 - **Fome:** sem alimento, **1 membro morre a cada 2 dias** (120 s) enquanto a comida estiver zerada. Qualquer alimento zera o contador.
 - **Morte por velhice:** após **200 dias** de vida.
-- **Crescimento da população (ajuste do usuário por áudio):** a cada **5 dias**, a população cresce **10%**. Arredondado para baixo, com mínimo de 1 membro novo (assumido, ver Pendências). Substitui a reprodução por gestação de 30 dias, que não está implementada.
+- **Crescimento da população (ajuste do usuário por áudio):** a cada **dia**, a população cresce **10%**. Arredondado para baixo, com mínimo de 1 membro novo (assumido, ver Pendências). Substitui a reprodução por gestação de 30 dias, que não está implementada.
 
 ### Jogador e chefe
 - O jogador comanda a tribo por meio de um **chefe**.
@@ -177,6 +177,7 @@ Perguntas em aberto, levantadas após a revisão de controles e automação:
 11. **Morte do chefe por fome e cansaço (assumido):** fome mata o chefe junto com a tribo a cada período de 2 dias sem comida; cansaço, após 6 quartos sem entrar na oca. Os gatilhos vieram do usuário por áudio; o detalhe (fome matar o chefe a cada período, e não só uma vez) é uma escolha do agente.
 12. **Alimento inicial (assumido):** 100 no código (`GameConstants.InitialFood`), limitado à capacidade (20) sem armazém. O GDD não define.
 13. **Coleta de comida e materiais (respondido por áudio):** cada coletor acha 5 por dia procurado, e materiais têm o mesmo rendimento. A caça segue com os valores dos itens 8 e 9.
-16. **Crescimento da população (respondido por áudio):** 10% a cada 5 dias, sempre, sem depender de comida. Não existe limite de população. Assumido: arredondado para baixo, com mínimo de 1. Se faltar comida, a fome mata membros e o chefe (seção 5).
+16. **Crescimento da população (respondido por áudio):** 10% a cada dia, sempre, sem depender de comida. Não existe limite de população. Assumido: arredondado para baixo, com mínimo de 1. Se faltar comida, a fome mata membros e o chefe (seção 5).
+17. **Natalidade (pedido por áudio):** a população cresce 10% a cada dia (implementado). Em aberto: a casa inicial deve comportar 30 pessoas desde o começo, ou só quando a população chegar a 30? Hoje a oca inicial tem 20 vagas.
 14. **Paleta da interface (assumido):** textos e barra do HUD usam `HudPalette` (cores escolhidas pelo agente, fora da paleta do mundo da seção 2). Em aberto: o usuário quer outras cores?
 15. **Comida e materiais (respondido por áudio):** cada um tem o próprio teto: comida base 80, materiais base 20; cada armazém soma 20 a cada um (seção 6).
