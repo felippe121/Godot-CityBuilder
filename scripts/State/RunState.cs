@@ -190,9 +190,7 @@ public sealed class RunState
         while (StarvingSeconds >= RuleConstants.StarvationSecondsPerMemberLost && Members > 0)
         {
             StarvingSeconds -= RuleConstants.StarvationSecondsPerMemberLost;
-            // Porcentagem que morreu no período = 1 / Members; o dobro dela sobre Members = 2 membros (sem erro de ponto flutuante).
-            int extra = RuleConstants.StarvationExtraMultiplier;
-            RemoveMembers(1 + Math.Min(extra, Members - 1));
+            RemoveMembers(RuleConstants.StarvationMembersPerPeriod);
             if (ChiefNeeds.IsAlive)
             {
                 ChiefNeeds.Kill(DeathCause.Hunger);
