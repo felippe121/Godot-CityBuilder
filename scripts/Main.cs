@@ -285,6 +285,7 @@ public partial class Main : Control
         _run.ChiefResting = _world.ChiefInShelter;
         _world.IsNight = VillageRules.IsNight(_run.QuarterOfDay);
         _run.Tick(delta);
+        _map.Advance((float)delta); // construções avançam no relógio do jogo, como os dias
         _village.Update(_map, _run, (float)delta);
         _animals.Update(_map, _run, _village, (float)delta, _world.ChiefPosition, _world.ChiefInShelter);
         UpdateWarehouses();

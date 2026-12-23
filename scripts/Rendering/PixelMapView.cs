@@ -225,7 +225,7 @@ public partial class PixelMapView : Control
         if (_map == null || _chief == null) return;
 
         _chief.Step(_map, ReadKeyboardDirection(), (float)delta);
-        _map.Advance((float)delta);
+        // A construção avança no Main (relógio do jogo), junto com os dias: assim acompanha a velocidade de debug.
         Reveal();
         AdvanceWalkTimer((float)delta);
 
