@@ -377,7 +377,7 @@ public partial class Main : Control
     private void UpdateWarehouses()
     {
         // Vigias por armazém: 1 com fogueira a até 10 células, senão 2 (GDD §7).
-        _run.SetGuardNeeds(_map.GuardNeeds(), _map.StorageUnits());
+        _run.SetGuardNeeds(_map.GuardNeeds(), _map.StorageAmount());
     }
 
     private void ShowIntro()

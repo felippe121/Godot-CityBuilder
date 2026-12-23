@@ -77,7 +77,8 @@
 | Oca grande | 80 materiais | 3 dias (3 min) | Abrigo e descanso; 20 vagas. Tecla Q (2ª etapa do ciclo) |
 | Oca nível 3 | 400 materiais | 3 dias (3 min) | Abrigo e descanso; 50 vagas. Tecla Q (3ª etapa). Tamanho 4x3 (assumido) |
 | Armazém | 20 materiais | 3 dias (3 min) | Dá +20 de capacidade de materiais e de alimento; exige 2 vigias noturnos |
-| Armazém maior | 40 materiais (assumido) | 3 dias (3 min) | Dá +40 de capacidade de materiais e de alimento (o dobro do armazém comum, como a oca grande em relação ao Dormitório); exige 2 vigias noturnos, mesmo com fogueira. Tecla W (2ª etapa). Tamanho 3x2 (assumido) |
+| Armazém nível 2 (“maior”) | 120 materiais | 3 dias (3 min) | Dá +30 de capacidade (50% a mais que o nível 1). Tamanho 3x2. Tecla W (2ª etapa). 2 vigias, ou 1 com fogueira por perto |
+| Armazém nível 3 | 200 materiais | 3 dias (3 min) | Dá +40 de capacidade (o dobro do nível 1). Tamanho da oca grande (4x3). Tecla W (3ª etapa). Sempre 3 vigias, mesmo com fogueira |
 | Fogueira | 10 materiais | 3 dias (3 min) | Ilumina a noite; reduz em 30% a chance de invasão de animais |
 | Cerca | 10 materiais | 3 dias (3 min) | Proteção contra animais |
 
@@ -91,7 +92,7 @@
 - Cerca continua custando **10 materiais**.
 
 ### Armazém e guarda
-- Cada armazém tem **2 vigias** designados automaticamente durante a noite. **Com fogueira construída a até 10 células do armazém, basta 1 vigia** (pedido por áudio). Os vigias patrulham **até 2 células** de distância do armazém que guardam. Se uma construção cair sobre o vigia, ele sai para a célula livre mais próxima e continua a patrulha.
+- Cada armazém tem **2 vigias** designados automaticamente durante a noite. **Com fogueira construída a até 10 células do armazém, basta 1 vigia** (pedido por áudio; vale para os níveis 1 e 2, não para o nível 3). À noite, a fogueira ilumina a mesma área de raio 10 em que conta para os vigias. Os vigias patrulham **até 2 células** de distância do armazém que guardam. Se uma construção cair sobre o vigia, ele sai para a célula livre mais próxima e continua a patrulha.
 - Se não houver membros suficientes para 2 vigias num armazém, ele fica com **1 vigia**. Se não houver nem para 1, fica **sem vigia**.
 - Os armazéns são preenchidos na ordem de construção.
 - Quem não é vigia e não é preguiçoso pode sair para coletar comida. **Todos os personagens descansam à noite, dentro de uma oca** (preguiçosos inclusive). **Vigias descansam de dia**, que é a diferença deles; de dia, preguiçosos ficam ociosos.

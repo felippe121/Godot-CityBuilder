@@ -66,7 +66,23 @@ public class LargeWarehouseTests
         Assert.True(map.Place(BuildKind.Campfire, new(15, 10)));
         map.Advance(BuildCatalog.BuildSeconds); // conta só quando pronto
 
-        Assert.Equal(2, map.StorageUnits());
-        Assert.Equal(new[] { 2 }, map.GuardNeeds());
+        Assert.Equal(30, map.StorageAmount());
+        Assert.Equal(new[] { 1 }, map.GuardNeeds()); // nível 2 conta a fogueira
+    }
+}
+
+public class HugeWarehouseTests
+{
+    [Fact]
+    public void HugeWarehouseStoresFortyNeedsThreeGuardsEvenWithCampfire()
+    {
+        var map = new MapData(40, 40, 3);
+        Assert.True(map.Place(BuildKind.HugeWarehouse, new(10, 10)));
+        Assert.True(map.Place(BuildKind.Campfire, new(16, 10)));
+        map.Advance(BuildCatalog.BuildSeconds);
+
+        Assert.Equal(40, map.StorageAmount());
+        Assert.Equal(new[] { 3 }, map.GuardNeeds());
+        Assert.Equal(200, BuildCatalog.CostOf(BuildKind.HugeWarehouse));
     }
 }

@@ -148,7 +148,7 @@ public sealed class MapData
             if (BuildCatalog.IsWarehouse(s.Kind))
             {
                 warehouses.Add((s.Anchor.X, s.Anchor.Y));
-                larger.Add(s.Kind == BuildKind.LargeWarehouse);
+                larger.Add(s.Kind == BuildKind.HugeWarehouse); // nível 3: 3 vigias e sem redução por fogueira
             }
             else if (s.Kind == BuildKind.Campfire) campfires.Add((s.Anchor.X, s.Anchor.Y));
         }
@@ -158,17 +158,17 @@ public sealed class MapData
         for (int i = 0; i < needs.Length; i++)
         {
             // O armazém maior continua com 2 vigias, mesmo com fogueira por perto.
-            needs[i] = larger[i] ? RuleConstants.GuardsPerWarehouse : byCampfire[i];
+            needs[i] = larger[i] ? RuleConstants.GuardsHugeWarehouse : byCampfire[i];
         }
         return needs;
     }
 
     /// <summary>Soma da capacidade de armazenamento dos armazéns construídos (comum = 1, maior = 2).</summary>
-    public int StorageUnits()
+    public int StorageAmount()
     {
         int units = 0;
         foreach (Structure s in _structures)
-            if (s.IsBuilt) units += BuildCatalog.StorageUnits(s.Kind);
+            if (s.IsBuilt) units += BuildCatalog.StorageAmount(s.Kind);
         return units;
     }
 

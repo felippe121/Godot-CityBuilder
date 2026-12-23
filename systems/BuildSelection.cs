@@ -1,3 +1,5 @@
+using CityBuilder.Scripts.State;
+
 namespace CityBuilder.Systems;
 
 /// <summary>Construções do GDD §7. Cada uma tem uma tecla (§10).</summary>
@@ -11,6 +13,8 @@ public enum BuildKind
     Warehouse,
     /// <summary>Armazém maior: guarda o dobro (como a oca grande em relação ao Dormitório) e precisa de 2 vigias. Tecla W, 2ª etapa do ciclo. Custo assumido.</summary>
     LargeWarehouse,
+    /// <summary>Armazém nível 3: guarda o dobro do comum, tem o tamanho da oca grande (4x3) e custa 200. Tecla W, 3ª etapa.</summary>
+    HugeWarehouse,
     Campfire,
     /// <summary>Cerca vertical (1x2 células). Tecla R, primeira etapa do ciclo.</summary>
     Fence,
@@ -28,7 +32,8 @@ public static class BuildCatalog
         BuildKind.LargeDormitory => 80,
         BuildKind.HugeDormitory => 400,
         BuildKind.Warehouse => 20,
-        BuildKind.LargeWarehouse => 40,
+        BuildKind.LargeWarehouse => 120,
+        BuildKind.HugeWarehouse => 200,
         BuildKind.Campfire => 10,
         BuildKind.Fence => 10,
         BuildKind.FenceHorizontal => 10,
@@ -49,13 +54,14 @@ public static class BuildCatalog
 
     /// <summary>Ocas: lugares para dormir. Todas contam como abrigo (chefe e membros podem descansar).</summary>
     /// <summary>Armazéns (comum e maior).</summary>
-    public static bool IsWarehouse(BuildKind kind) => kind is BuildKind.Warehouse or BuildKind.LargeWarehouse;
+    public static bool IsWarehouse(BuildKind kind) => kind is BuildKind.Warehouse or BuildKind.LargeWarehouse or BuildKind.HugeWarehouse;
 
-    /// <summary>Capacidade de armazenamento de cada armazém: comum = 1, maior = 2 (proporção das ocas).</summary>
-    public static int StorageUnits(BuildKind kind) => kind switch
+    /// <summary>Capacidade de armazenamento de cada armazém, em materiais e alimento: nível 1 = 20, nível 2 = 30 (+50%), nível 3 = 40 (o dobro).</summary>
+    public static int StorageAmount(BuildKind kind) => kind switch
     {
-        BuildKind.Warehouse => 1,
-        BuildKind.LargeWarehouse => 2,
+        BuildKind.Warehouse => RuleConstants.StoragePerWarehouse,
+        BuildKind.LargeWarehouse => 30,
+        BuildKind.HugeWarehouse => 40,
         _ => 0,
     };
 
@@ -88,6 +94,7 @@ public static class BuildCatalog
         BuildKind.HugeDormitory => 'Q',
         BuildKind.Warehouse => 'W',
         BuildKind.LargeWarehouse => 'W',
+        BuildKind.HugeWarehouse => 'W',
         BuildKind.Campfire => 'E',
         BuildKind.Fence => 'R',
         BuildKind.FenceHorizontal => 'R',
@@ -102,6 +109,7 @@ public static class BuildCatalog
         BuildKind.HugeDormitory => "Oca nível 3",
         BuildKind.Warehouse => "Armazém",
         BuildKind.LargeWarehouse => "Armazém maior",
+        BuildKind.HugeWarehouse => "Armazém nível 3",
         BuildKind.Campfire => "Fogueira",
         BuildKind.Fence => "Cerca vertical",
         BuildKind.FenceHorizontal => "Cerca horizontal",
@@ -120,6 +128,7 @@ public static class BuildCatalog
         BuildKind.LargeDormitory => (3, 2),
         BuildKind.HugeDormitory => (4, 3),
         BuildKind.LargeWarehouse => (3, 2),
+        BuildKind.HugeWarehouse => (4, 3),
         _ => (FootprintWidth, FootprintHeight),
     };
 }
@@ -139,12 +148,13 @@ public sealed class BuildSelection
     public void Press(BuildKind kind)
     {
         // W faz um ciclo pelos armazéns: comum, maior, sem seleção.
-        if (kind is BuildKind.Warehouse or BuildKind.LargeWarehouse)
+        if (kind is BuildKind.Warehouse or BuildKind.LargeWarehouse or BuildKind.HugeWarehouse)
         {
             Selected = Selected switch
             {
                 BuildKind.Warehouse => BuildKind.LargeWarehouse,
-                BuildKind.LargeWarehouse => null,
+                BuildKind.LargeWarehouse => BuildKind.HugeWarehouse,
+                BuildKind.HugeWarehouse => null,
                 _ => BuildKind.Warehouse,
             };
             return;

@@ -86,7 +86,7 @@ public class BuildSelectionTests
         {
             // A cerca horizontal divide a tecla R com a vertical; as ocas dividem a tecla Q com a pequena.
             // Entram pelo ciclo, não pela tecla.
-            if (kind is BuildKind.FenceHorizontal or BuildKind.LargeDormitory or BuildKind.HugeDormitory or BuildKind.LargeWarehouse) continue;
+            if (kind is BuildKind.FenceHorizontal or BuildKind.LargeDormitory or BuildKind.HugeDormitory or BuildKind.LargeWarehouse or BuildKind.HugeWarehouse) continue;
             Assert.Equal(kind, BuildCatalog.FromKeyLetter(BuildCatalog.KeyLetter(kind)));
         }
     }

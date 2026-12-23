@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Procedural;
+using CityBuilder.Scripts.State;
 using CityBuilder.Scripts.World;
 using CityBuilder.Systems;
 
@@ -382,6 +383,20 @@ public partial class PixelMapView : Control
         {
             Vector2 topLeft = new Vector2(s.Anchor.X * TilePx, s.Anchor.Y * TilePx) + offset;
             DrawConstruction(s, Round(topLeft));
+        }
+
+        // Fogueira ilumina a mesma área em que conta para os vigias (raio CampfireGuardRadius).
+        if (_nightLevel > 0.01f)
+        {
+            float glowPx = (float)RuleConstants.CampfireGuardRadius * TilePx;
+            var glow = new Color(1f, 0.78f, 0.4f, 0.22f * _nightLevel);
+            foreach (MapData.Structure s in _map.Structures)
+            {
+                if (s.Kind != BuildKind.Campfire || !s.IsBuilt) continue;
+                (int cw, int ch) = BuildCatalog.Footprint(s.Kind);
+                Vector2 centre = new Vector2(s.Anchor.X * TilePx + cw * TilePx / 2f, s.Anchor.Y * TilePx + ch * TilePx / 2f) + offset;
+                DrawCircle(Round(centre), glowPx, glow);
+            }
         }
 
         // Passagem 2: objetos ordenados pela base. A árvore cresce para cima (16x24) mas

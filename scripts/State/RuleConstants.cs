@@ -35,6 +35,8 @@ public static class RuleConstants
     // Fogueira a até 10 células de um armazém: basta 1 vigia nele (pedido do usuário, por áudio).
     public const int GuardsWithCampfire = 1;
     public const double CampfireGuardRadius = 10;
+    // Armazém nível 3: precisa de 3 vigias, e a fogueira não reduz (pedido por áudio).
+    public const int GuardsHugeWarehouse = 3;
 
     // GDD seção 5: 10% da população são preguiçosos e não trabalham (nem vigiam, nem coletam).
     // Arredondamento para baixo: assumido aqui, a confirmar no GDD.

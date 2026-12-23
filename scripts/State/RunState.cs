@@ -17,7 +17,7 @@ public sealed class RunState
     public int WarehouseCount { get; private set; }
 
     /// <summary>Capacidade de armazenamento dos armazéns: comum = 1, maior = 2.</summary>
-    public int StorageUnits { get; private set; }
+    public int StorageAmount { get; private set; }
     public bool AttackAlert { get; set; }
 
     /// <summary>Designação de vigias e coletores, recalculada ao mudar armazéns ou a cada quarto (GDD §4, §7).</summary>
@@ -125,7 +125,7 @@ public sealed class RunState
     {
         _guardNeeds = needs ?? Array.Empty<int>();
         WarehouseCount = _guardNeeds.Length;
-        StorageUnits = Math.Max(0, storageUnits);
+        StorageAmount = Math.Max(0, storageUnits);
         RecomputeRoster();
     }
 
@@ -134,7 +134,7 @@ public sealed class RunState
     public void SetWarehouseCount(int count)
     {
         WarehouseCount = Math.Max(0, count);
-        StorageUnits = WarehouseCount;
+        StorageAmount = WarehouseCount * RuleConstants.StoragePerWarehouse;
         _guardNeeds = Array.Empty<int>();
         RecomputeRoster();
     }
@@ -152,10 +152,10 @@ public sealed class RunState
     }
 
     /// <summary>Capacidade de armazenamento de materiais: 20, mais 20 por armazém construído.</summary>
-    public int StorageCapacity => RuleConstants.BaseStorage + StorageUnits * RuleConstants.StoragePerWarehouse;
+    public int StorageCapacity => RuleConstants.BaseStorage + StorageAmount;
 
     /// <summary>Capacidade de armazenamento de alimento: 80 base, mais 20 por armazém construído.</summary>
-    public int FoodCapacity => RuleConstants.BaseFoodStorage + StorageUnits * RuleConstants.StoragePerWarehouse;
+    public int FoodCapacity => RuleConstants.BaseFoodStorage + StorageAmount;
 
     /// <summary>
     /// Adiciona materiais coletados, limitados à capacidade. O excedente se perde.
