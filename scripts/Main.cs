@@ -10,6 +10,7 @@ using CityBuilder.Scripts.State;
 using CityBuilder.Scripts.Tools;
 using CityBuilder.Scripts.World;
 using CityBuilder.Systems;
+using SynthProcedural;
 
 namespace CityBuilder.Scripts;
 
@@ -35,6 +36,7 @@ public partial class Main : Control
     private VillageSimulation _village;
     private AnimalSimulation _animals;
     private float _alertTimer;
+    private SynthAudioDevice _audio = null!; // criado em _Ready
 
     private long _finalSeconds;
     private long _finalPopulation;
@@ -49,6 +51,8 @@ public partial class Main : Control
 
         _world = GetNode<PixelMapView>("World");
         _hud = GetNode<HudOverlay>("Hud");
+        _audio = new SynthAudioDevice(this);
+        _audio.Prepare(0); // só a lane de música; efeitos ainda não são usados aqui
         _world.ProcessMode = ProcessModeEnum.Pausable;
         _hud.ProcessMode = ProcessModeEnum.Pausable;
         _world.ConstructionPlaced += OnConstructionPlaced;
@@ -88,7 +92,23 @@ public partial class Main : Control
             return;
         }
 
+        // Amostra da trilha para ouvir fora do jogo: `-- --music-export=<arquivo.wav>` grava e sai.
+        string musicOut = ReadArg("--music-export=");
+        if (musicOut != null)
+        {
+            // `--hand-drum=Bongo|Atabaque|Djembe|Conga` escolhe o tambor da camada de bongô.
+            Enum.TryParse<HandDrum>(ReadArg("--hand-drum=") ?? "Bongo", true, out HandDrum handDrum);
+            Songs.ExportSampleWav(musicOut, handDrum);
+            GetTree().Quit();
+            return;
+        }
+
         ShowIntro();
+    }
+
+    public override void _ExitTree()
+    {
+        _audio?.Shutdown();
     }
 
     private static string ReadVisualCheckArg() => ReadArg("--visual-check=");
@@ -353,6 +373,7 @@ public partial class Main : Control
         // Debug: dobra a velocidade (2, 4, 8, 16) e volta ao tempo normal.
         _timeScale = _timeScale >= 16f ? 1f : _timeScale * 2f;
         _hud.SetSpeedLabel(_timeScale);
+        _audio.SetMusicPitch(MusicPitchFor(_timeScale));
     }
 
     /// <summary>Debug: conclui todas as construções em andamento.</summary>
@@ -393,6 +414,7 @@ public partial class Main : Control
     {
         _mode = Mode.Menu;
         GetTree().Paused = false;
+        _audio.StopMusic();
         SetWorldVisible(false);
         var menu = new MainMenuScreen();
         menu.StartRequested += StartRun;
@@ -422,7 +444,15 @@ public partial class Main : Control
         SetWorldVisible(true);
         GetTree().Paused = false;
         _mode = Mode.Playing;
+        _audio.PlayMusic(Songs.VillageLoop(), Songs.VillageVolume);
+        _audio.SetMusicPitch(MusicPitchFor(_timeScale));
     }
+
+    /// <summary>
+    /// Pitch da trilha acompanha a velocidade do tempo do jogo. Raiz quadrada: x2 sobe ~6 semitons
+    /// e x16 sobe duas oitavas (4x), sem deixar a música estridente demais.
+    /// </summary>
+    private static float MusicPitchFor(float speed) => MathF.Sqrt(speed);
 
     private void TogglePause()
     {
@@ -430,12 +460,14 @@ public partial class Main : Control
         {
             _mode = Mode.Paused;
             GetTree().Paused = true;
+            _audio.SetMusicPaused(true);
             ShowScreen(new PauseScreen());
         }
         else if (_mode == Mode.Paused)
         {
             _mode = Mode.Playing;
             GetTree().Paused = false;
+            _audio.SetMusicPaused(false);
             ClearScreen();
         }
     }
@@ -444,6 +476,7 @@ public partial class Main : Control
     {
         _mode = Mode.GameOver;
         GetTree().Paused = true;
+        _audio.StopMusic();
         SetWorldVisible(false);
 
         _finalSeconds = (long)_run.ElapsedSeconds;
