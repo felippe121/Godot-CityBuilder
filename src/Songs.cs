@@ -7,9 +7,7 @@ namespace SynthProcedural;
 
 /// <summary>
 /// Trilhas do jogo compostas com <see cref="MusicSpec"/> sobre os instrumentos do sintetizador.
-/// Cada compasso de melodia é uma seção própria de 1 compasso, porque o sintetizador repete o
-/// padrão de melodia de uma seção em todos os compassos dela; assim a melodia muda a cada acorde
-/// sem tocar em osciladores nem envelopes.
+/// Cada compasso é uma seção de 1 compasso, para que o acorde e as camadas mudem a cada compasso.
 /// </summary>
 public static class Songs
 {
@@ -23,89 +21,45 @@ public static class Songs
     public const float VillageVolume = 0.25f;
 
     /// <summary>
-    /// Tema de selva tensa: Mi menor natural, 128 BPM, progressão Mi–Dó–Ré–Si menor (i–VI–VII–v),
-    /// em 24 compassos: uma caçada com melodia em staccato (Stalk), um alarme em tensão máxima
-    /// (Alarm) e uma emboscada mais contida, mas sempre com percussão e arpejo (Ambush).
+    /// Tema de selva tensa: Mi menor natural, 128 BPM, em 56 compassos (cerca de 105 s), com sete
+    /// frases de 8 compassos e progressões diferentes, para o loop não soar repetitivo.
     /// </summary>
     /// <returns>A especificação completa, pronta para <see cref="ProceduralSynth.BuildMusicLoop"/>.</returns>
     public static MusicSpec VillageSpec(HandDrum handDrum = HandDrum.Bongo)
     {
-        int[] progression = [0, 5, 6, 4, 0, 5, 6, 4];
-        int[] ambushProgression = [0, 5, 4, 6, 0, 5, 4, 6];
-
-        // Melodia por compasso: índice de nota do acorde (0 = fundamental, 1 = terça, 2 = quinta,
-        // 4 = oitava alta), -1 = pausa. Oito passos por compasso.
-        int[][] stalkLead =
-        [
-            [0, -1, -1, 2, -1, 1, -1, -1],
-            [-1, 0, -1, -1, 2, -1, -1, 1],
-            [2, -1, 1, -1, -1, 0, -1, -1],
-            [-1, -1, 0, -1, 2, -1, 1, -1],
-            [-1, 2, -1, 0, -1, -1, 1, -1],
-            [0, -1, 1, -1, -1, 2, -1, -1],
-            [-1, 1, -1, 2, -1, 0, -1, -1],
-            [1, -1, -1, 0, 2, -1, -1, -1],
-        ];
-        int[][] alarmLead =
-        [
-            [0, -1, 1, 2, 0, -1, 1, 2],
-            [2, 1, 0, -1, 2, 1, 0, -1],
-            [0, 2, -1, 1, 0, 2, -1, 1],
-            [1, 0, 2, -1, 1, 0, 2, -1],
-            [2, -1, 0, 1, 2, -1, 4, -1],
-            [0, 2, 1, -1, 0, 2, 1, -1],
-            [1, -1, 2, 0, 1, -1, 2, 0],
-            [2, 0, -1, 1, 4, -1, 0, -1],
-        ];
-        int[][] ambushLead =
-        [
-            [-1, -1, -1, -1, 1, -1, -1, -1],
-            [-1, -1, 0, -1, -1, -1, 1, -1],
-            [-1, -1, -1, 2, -1, -1, -1, -1],
-            [-1, 1, -1, -1, -1, 0, -1, -1],
-            [-1, -1, -1, -1, 2, -1, -1, -1],
-            [-1, 0, -1, -1, -1, -1, 1, -1],
-            [-1, -1, 1, -1, -1, -1, -1, -1],
-            [-1, -1, -1, 0, -1, -1, 2, -1],
-        ];
+        int[] main = [0, 5, 6, 4, 0, 5, 6, 4];
+        int[] ambush = [0, 5, 4, 6, 0, 5, 4, 6];
+        int[] tense = [0, 6, 5, 4, 0, 6, 5, 3];
+        int[] dark = [0, 3, 5, 4, 0, 3, 6, 4];
+        int[] pad = [0, 0, 5, 4, 0, 0, 6, 4];
 
         var sections = new System.Collections.Generic.List<MusicSection>();
-        for (int bar = 0; bar < progression.Length; bar++)
-        {
-            sections.Add(Bar($"Stalk {bar + 1}", progression[bar], energy: 0.75f, arpSteps: 16, lead: stalkLead[bar],
-                bongo: true, tamborim: true, guitar: true));
-        }
-
-        for (int bar = 0; bar < progression.Length; bar++)
-        {
-            sections.Add(Bar($"Alarm {bar + 1}", progression[bar], energy: 1f, arpSteps: 16, lead: alarmLead[bar],
-                bongo: true, tamborim: true, guitar: true, flute: true));
-        }
-
-        for (int bar = 0; bar < ambushProgression.Length; bar++)
-        {
-            sections.Add(Bar($"Ambush {bar + 1}", ambushProgression[bar], energy: 0.6f, arpSteps: 8, lead: ambushLead[bar],
-                bongo: true, guitar: true, flute: true));
-        }
+        AddPhrase(sections, "Stalk", main, energy: 0.75f, bongo: true, tamborim: true, guitar: true);
+        AddPhrase(sections, "Stalk B", tense, energy: 0.8f, bongo: true, guitar: true);
+        AddPhrase(sections, "Alarm", main, energy: 1f, bongo: true, tamborim: true, guitar: true);
+        AddPhrase(sections, "Alarm B", dark, energy: 1f, bongo: true, tamborim: true);
+        AddPhrase(sections, "Ambush", ambush, energy: 0.6f, bongo: true, guitar: true);
+        AddPhrase(sections, "Breakdown", pad, energy: 0.45f);
+        AddPhrase(sections, "Ambush B", [0, 4, 5, 6, 0, 4, 5, 6], energy: 0.7f, bongo: true, tamborim: true, guitar: true);
 
         return new MusicSpec
         {
             RootHz = MusicSpec.E2Hz,
             Minor = true,
             Bpm = 128f,
-            ChordDegrees = progression,
+            ChordDegrees = main,
             Sections = sections.ToArray(),
             PadVolume = 0.20f,
             BassVolume = 0.26f,
-            ArpVolume = 0.20f,
-            KickVolume = 0.14f,
-            HatVolume = 0.08f,
-            LeadVolume = 0.22f,
-            BongoVolume = 0.28f,
+            ArpVolume = 0f,
+            KickVolume = 0.16f,
+            HatVolume = 0.09f,
+            LeadVolume = 0f,
+            BongoVolume = 0.32f,
             HandDrumKind = handDrum,
-            TamborimVolume = 0.10f,
+            TamborimVolume = 0.12f,
             GuitarVolume = 0.30f,
-            FluteVolume = 0.16f,
+            FluteVolume = 0.128f,
             Seed = VillageSeed,
         };
     }
@@ -144,19 +98,24 @@ public static class Songs
         writer.Write(pcm);
     }
 
-    private static MusicSection Bar(string name, int degree, float energy, int arpSteps, int[] lead,
-        bool bongo = false, bool tamborim = false, bool guitar = false, bool flute = false) => new(name)
+    /// <summary>Uma frase de 8 compassos: cada compasso é uma seção, seguindo a progressão em ciclo.</summary>
+    private static void AddPhrase(System.Collections.Generic.List<MusicSection> sections, string name, int[] progression,
+        float energy, bool bongo = false, bool tamborim = false, bool guitar = false)
     {
-        Bars = 1,
-        ChordDegrees = [degree],
-        Energy = energy,
-        ArpSteps = arpSteps,
-        KickOn = true,
-        HatOn = true,
-        LeadNotes = lead,
-        BongoOn = bongo,
-        TamborimOn = tamborim,
-        GuitarOn = guitar,
-        FluteOn = flute,
-    };
+        for (int bar = 0; bar < 8; bar++)
+        {
+            sections.Add(new MusicSection($"{name} {bar + 1}")
+            {
+                Bars = 1,
+                ChordDegrees = [progression[bar % progression.Length]],
+                Energy = energy,
+                ArpSteps = 0,
+                KickOn = true,
+                HatOn = true,
+                BongoOn = bongo,
+                TamborimOn = tamborim,
+                GuitarOn = guitar,
+            });
+        }
+    }
 }

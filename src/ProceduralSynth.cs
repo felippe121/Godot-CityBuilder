@@ -553,7 +553,10 @@ public static class ProceduralSynth
                 float leadHz = leadNotes[Math.Clamp(note, 0, leadNotes.Length - 1)];
                 if (section.FluteOn)
                 {
-                    AddFlute(mix, noteStart, noteLength, leadHz, spec.FluteVolume * energy);
+                    // A flauta é senoidal pura: acima de ~900 Hz soa como vidro vibrando. Notas
+                    // mais agudas que isso tocam uma oitava abaixo.
+                    float fluteHz = leadHz > 900f ? leadHz * 0.5f : leadHz;
+                    AddFlute(mix, noteStart, noteLength, fluteHz, spec.FluteVolume * energy);
                 }
                 else
                 {
@@ -702,6 +705,8 @@ public static class ProceduralSynth
         float decay;
         float seconds;
         float slap;
+        float partialRatio = 1.5f;
+        float partialLevel = 0.25f;
         switch (kind)
         {
             case HandDrum.Atabaque:
@@ -719,11 +724,15 @@ public static class ProceduralSynth
                 slap = 0.18f;
                 break;
             case HandDrum.Conga:
-                baseHz = high ? 330f : 214f;
-                pitchDrop = 0.3f;
-                decay = 20f;
-                seconds = 0.17f;
-                slap = 0.12f;
+                // Referência (espectrograma de conga real): fundamental em ~220-260 Hz, queda de tom
+                // curta, parcial inarmônica em ~1,7x com força média e ataque com tapa de banda larga.
+                baseHz = high ? 262f : 220f;
+                pitchDrop = 0.12f;
+                decay = 14f;
+                seconds = 0.26f;
+                slap = 0.10f;
+                partialRatio = 1.7f;
+                partialLevel = 0.5f;
                 break;
             default:
                 baseHz = high ? 360f : 232f;
@@ -747,7 +756,7 @@ public static class ProceduralSynth
             state ^= state << 5;
             float white = ((state & 0xFFFF) / 32768f) - 1f;
             float envelope = MathF.Min(1f, index / (SampleRate * 0.002f)) * MathF.Exp(-time * decay);
-            float value = MathF.Sin((float)(phase * MathF.Tau)) + (0.25f * MathF.Sin((float)(phase * MathF.Tau * 1.5)));
+            float value = MathF.Sin((float)(phase * MathF.Tau)) + (partialLevel * MathF.Sin((float)(phase * MathF.Tau * partialRatio)));
             value += slap * white * MathF.Exp(-time * 220f);
             mix[start + index] += value * envelope * volume * 0.5f;
         }
