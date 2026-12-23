@@ -587,7 +587,9 @@ public static class SpriteFactory
     {
         BuildKind.Dormitory => GetOrCreate("dormitory", BuildDormitory),
         BuildKind.LargeDormitory => Oca(),
+        BuildKind.HugeDormitory => Oca(), // placeholder: sprite próprio da oca nível 3 ainda não existe
         BuildKind.Warehouse => GetOrCreate("warehouse", BuildWarehouse),
+        BuildKind.LargeWarehouse => GetOrCreate("warehouse", BuildWarehouse), // placeholder: sprite próprio ainda não existe
         BuildKind.Campfire => GetOrCreate("campfire", BuildCampfire),
         BuildKind.FenceHorizontal => GetOrCreate("fence_h", BuildFenceHorizontal),
         _ => GetOrCreate("fence", BuildFence),

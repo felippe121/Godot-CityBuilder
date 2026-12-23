@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using CityBuilder.Scripts.State;
 using CityBuilder.Systems;
 
 namespace CityBuilder.Scripts.Procedural;
@@ -114,20 +115,99 @@ public sealed class MapData
     public bool CanPlace(BuildKind kind, Vector2I anchor)
     {
         (int w, int h) = BuildCatalog.Footprint(kind);
+        // Oca maior pode ser construída por cima de ocas menores: elas são apagadas ao colocar.
+        bool upgrade = CanReplaceAll(kind, OverlappingStructures(kind, anchor));
         for (int dx = 0; dx < w; dx++)
         {
             for (int dy = 0; dy < h; dy++)
             {
                 var cell = new Vector2I(anchor.X + dx, anchor.Y + dy);
                 if (!InBounds(cell)) return false;
+                if (cell == Spawn) return false;
+                if (_structureCells.Contains(cell))
+                {
+                    if (!upgrade) return false;
+                    continue;
+                }
                 if (!IsWalkable(cell)) return false;
                 if (_buildingCells.Contains(cell)) return false;
-                if (_structureCells.Contains(cell)) return false;
-                if (cell == Spawn) return false;
             }
         }
         return true;
     }
+
+    /// <summary>Vigias necessários de cada armazém construído, na ordem de construção (1 com fogueira por perto).</summary>
+    public int[] GuardNeeds()
+    {
+        var warehouses = new List<(int X, int Y)>();
+        var campfires = new List<(int X, int Y)>();
+        var larger = new List<bool>();
+        foreach (Structure s in _structures)
+        {
+            if (!s.IsBuilt) continue;
+            if (BuildCatalog.IsWarehouse(s.Kind))
+            {
+                warehouses.Add((s.Anchor.X, s.Anchor.Y));
+                larger.Add(s.Kind == BuildKind.LargeWarehouse);
+            }
+            else if (s.Kind == BuildKind.Campfire) campfires.Add((s.Anchor.X, s.Anchor.Y));
+        }
+
+        int[] byCampfire = VillageRules.GuardNeeds(warehouses, campfires);
+        var needs = new int[byCampfire.Length];
+        for (int i = 0; i < needs.Length; i++)
+        {
+            // O armazém maior continua com 2 vigias, mesmo com fogueira por perto.
+            needs[i] = larger[i] ? RuleConstants.GuardsPerWarehouse : byCampfire[i];
+        }
+        return needs;
+    }
+
+    /// <summary>Soma da capacidade de armazenamento dos armazéns construídos (comum = 1, maior = 2).</summary>
+    public int StorageUnits()
+    {
+        int units = 0;
+        foreach (Structure s in _structures)
+            if (s.IsBuilt) units += BuildCatalog.StorageUnits(s.Kind);
+        return units;
+    }
+
+    /// <summary>Ocas que se sobrepõem à área de uma construção nova.</summary>
+    private List<Structure> OverlappingStructures(BuildKind kind, Vector2I anchor)
+    {
+        (int w, int h) = BuildCatalog.Footprint(kind);
+        var list = new List<Structure>();
+        foreach (Structure s in _structures)
+        {
+            (int sw, int sh) = BuildCatalog.Footprint(s.Kind);
+            bool overlap = anchor.X < s.Anchor.X + sw && s.Anchor.X < anchor.X + w
+                           && anchor.Y < s.Anchor.Y + sh && s.Anchor.Y < anchor.Y + h;
+            if (overlap) list.Add(s);
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Uma oca só pode substituir ocas menores (Dormitório &lt; grande &lt; nível 3). Vazio = nada a substituir.
+    /// </summary>
+    private static bool CanReplaceAll(BuildKind kind, List<Structure> covered)
+    {
+        if (covered.Count == 0) return false;
+        if (!BuildCatalog.IsShelter(kind)) return false;
+        foreach (Structure s in covered)
+        {
+            if (!BuildCatalog.IsShelter(s.Kind) || ShelterRank(s.Kind) >= ShelterRank(kind)) return false;
+        }
+        return true;
+    }
+
+    private static int ShelterRank(BuildKind kind) => kind switch
+    {
+        BuildKind.Dormitory => 1,
+        BuildKind.LargeDormitory => 2,
+        BuildKind.HugeDormitory => 3,
+        _ => 0,
+    };
 
     /// <summary>Coloca a construção se <see cref="CanPlace"/> permitir. Retorna true se colocou.</summary>
     public bool Place(BuildKind kind, Vector2I anchor) => PlaceInternal(kind, anchor, starting: false);
@@ -138,6 +218,21 @@ public sealed class MapData
     private bool PlaceInternal(BuildKind kind, Vector2I anchor, bool starting)
     {
         if (!CanPlace(kind, anchor)) return false;
+
+        // Ocas substituídas por esta (oca maior por cima) são apagadas.
+        List<Structure> replaced = OverlappingStructures(kind, anchor);
+        if (replaced.Count > 0)
+        {
+            foreach (Structure s in replaced) _structures.Remove(s);
+            _structureCells.Clear();
+            foreach (Structure s in _structures)
+            {
+                (int sw, int sh) = BuildCatalog.Footprint(s.Kind);
+                for (int dx = 0; dx < sw; dx++)
+                    for (int dy = 0; dy < sh; dy++)
+                        _structureCells.Add(new Vector2I(s.Anchor.X + dx, s.Anchor.Y + dy));
+            }
+        }
 
         _structures.Add(new Structure(kind, anchor, Starting: starting));
         (int w, int h) = BuildCatalog.Footprint(kind);

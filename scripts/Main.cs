@@ -376,10 +376,8 @@ public partial class Main : Control
     /// <summary>Armazéns prontos (não em obra) alimentam a escala de vigias (GDD §7).</summary>
     private void UpdateWarehouses()
     {
-        int warehouses = 0;
-        foreach (var s in _map.Structures)
-            if (s.Kind == BuildKind.Warehouse && s.IsBuilt) warehouses++;
-        _run.SetWarehouseCount(warehouses);
+        // Vigias por armazém: 1 com fogueira a até 10 células, senão 2 (GDD §7).
+        _run.SetGuardNeeds(_map.GuardNeeds(), _map.StorageUnits());
     }
 
     private void ShowIntro()

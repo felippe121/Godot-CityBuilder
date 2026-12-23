@@ -24,13 +24,19 @@ public class BuildSelectionTests
     }
 
     [Fact]
-    public void PressingSameKindAgainDeselects()
+    public void PressingQCyclesThroughThreeHousesThenDeselects()
     {
         var selection = new BuildSelection();
         selection.Press(BuildKind.Dormitory);
+        Assert.Equal(BuildKind.Dormitory, selection.Selected);
 
         selection.Press(BuildKind.Dormitory);
+        Assert.Equal(BuildKind.LargeDormitory, selection.Selected);
 
+        selection.Press(BuildKind.Dormitory);
+        Assert.Equal(BuildKind.HugeDormitory, selection.Selected);
+
+        selection.Press(BuildKind.Dormitory);
         Assert.Null(selection.Selected);
     }
 
@@ -78,8 +84,9 @@ public class BuildSelectionTests
     {
         foreach (BuildKind kind in System.Enum.GetValues<BuildKind>())
         {
-            // A cerca horizontal divide a tecla R com a vertical: entra pelo ciclo, não pela tecla.
-            if (kind == BuildKind.FenceHorizontal) continue;
+            // A cerca horizontal divide a tecla R com a vertical; as ocas dividem a tecla Q com a pequena.
+            // Entram pelo ciclo, não pela tecla.
+            if (kind is BuildKind.FenceHorizontal or BuildKind.LargeDormitory or BuildKind.HugeDormitory or BuildKind.LargeWarehouse) continue;
             Assert.Equal(kind, BuildCatalog.FromKeyLetter(BuildCatalog.KeyLetter(kind)));
         }
     }

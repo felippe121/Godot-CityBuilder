@@ -4,9 +4,13 @@ namespace CityBuilder.Systems;
 public enum BuildKind
 {
     Dormitory,
-    /// <summary>Oca grande: custa o dobro do Dormitório e abriga 20 pessoas. Tecla T.</summary>
+    /// <summary>Oca grande: custa o dobro do Dormitório e abriga 20 pessoas. Tecla Q, segunda etapa do ciclo.</summary>
     LargeDormitory,
+    /// <summary>Oca nível 3: abriga 50 pessoas. Tecla Q, terceira etapa do ciclo. Custo e tamanho assumidos (GDD).</summary>
+    HugeDormitory,
     Warehouse,
+    /// <summary>Armazém maior: guarda o dobro (como a oca grande em relação ao Dormitório) e precisa de 2 vigias. Tecla W, 2ª etapa do ciclo. Custo assumido.</summary>
+    LargeWarehouse,
     Campfire,
     /// <summary>Cerca vertical (1x2 células). Tecla R, primeira etapa do ciclo.</summary>
     Fence,
@@ -22,7 +26,9 @@ public static class BuildCatalog
     {
         BuildKind.Dormitory => 40,
         BuildKind.LargeDormitory => 80,
+        BuildKind.HugeDormitory => 400,
         BuildKind.Warehouse => 20,
+        BuildKind.LargeWarehouse => 40,
         BuildKind.Campfire => 10,
         BuildKind.Fence => 10,
         BuildKind.FenceHorizontal => 10,
@@ -36,11 +42,27 @@ public static class BuildCatalog
     public static int ShelterCapacity(BuildKind kind, bool isFirstDormitory) => kind switch
     {
         BuildKind.LargeDormitory => 20,
+        BuildKind.HugeDormitory => 50,
         BuildKind.Dormitory => isFirstDormitory ? 20 : 10,
         _ => 0,
     };
 
-    /// <summary>Tempo de construção em segundos: 2 dias = 2 min (GDD §7).</summary>
+    /// <summary>Ocas: lugares para dormir. Todas contam como abrigo (chefe e membros podem descansar).</summary>
+    /// <summary>Armazéns (comum e maior).</summary>
+    public static bool IsWarehouse(BuildKind kind) => kind is BuildKind.Warehouse or BuildKind.LargeWarehouse;
+
+    /// <summary>Capacidade de armazenamento de cada armazém: comum = 1, maior = 2 (proporção das ocas).</summary>
+    public static int StorageUnits(BuildKind kind) => kind switch
+    {
+        BuildKind.Warehouse => 1,
+        BuildKind.LargeWarehouse => 2,
+        _ => 0,
+    };
+
+    public static bool IsShelter(BuildKind kind) =>
+        kind is BuildKind.Dormitory or BuildKind.LargeDormitory or BuildKind.HugeDormitory;
+
+    /// <summary>Tempo de construção em segundos: 3 dias = 3 min (GDD §7).</summary>
     public const float BuildSeconds = 180f;
 
     /// <summary>Placeholder de tamanho, em células, até o GDD definir (Pendências 4).</summary>
@@ -51,7 +73,7 @@ public static class BuildCatalog
     public static BuildKind? FromKeyLetter(char letter) => char.ToUpperInvariant(letter) switch
     {
         'Q' => BuildKind.Dormitory,
-        'T' => BuildKind.LargeDormitory,
+
         'W' => BuildKind.Warehouse,
         'E' => BuildKind.Campfire,
         'R' => BuildKind.Fence,
@@ -62,8 +84,10 @@ public static class BuildCatalog
     public static char KeyLetter(BuildKind kind) => kind switch
     {
         BuildKind.Dormitory => 'Q',
-        BuildKind.LargeDormitory => 'T',
+        BuildKind.LargeDormitory => 'Q',
+        BuildKind.HugeDormitory => 'Q',
         BuildKind.Warehouse => 'W',
+        BuildKind.LargeWarehouse => 'W',
         BuildKind.Campfire => 'E',
         BuildKind.Fence => 'R',
         BuildKind.FenceHorizontal => 'R',
@@ -75,7 +99,9 @@ public static class BuildCatalog
     {
         BuildKind.Dormitory => "Dormitório",
         BuildKind.LargeDormitory => "Oca grande",
+        BuildKind.HugeDormitory => "Oca nível 3",
         BuildKind.Warehouse => "Armazém",
+        BuildKind.LargeWarehouse => "Armazém maior",
         BuildKind.Campfire => "Fogueira",
         BuildKind.Fence => "Cerca vertical",
         BuildKind.FenceHorizontal => "Cerca horizontal",
@@ -92,6 +118,8 @@ public static class BuildCatalog
         BuildKind.FenceHorizontal => (2, 1),
         // Oca grande: tamanho antigo (3x2), é a oca que o jogo começa com.
         BuildKind.LargeDormitory => (3, 2),
+        BuildKind.HugeDormitory => (4, 3),
+        BuildKind.LargeWarehouse => (3, 2),
         _ => (FootprintWidth, FootprintHeight),
     };
 }
@@ -110,6 +138,31 @@ public sealed class BuildSelection
     /// </summary>
     public void Press(BuildKind kind)
     {
+        // W faz um ciclo pelos armazéns: comum, maior, sem seleção.
+        if (kind is BuildKind.Warehouse or BuildKind.LargeWarehouse)
+        {
+            Selected = Selected switch
+            {
+                BuildKind.Warehouse => BuildKind.LargeWarehouse,
+                BuildKind.LargeWarehouse => null,
+                _ => BuildKind.Warehouse,
+            };
+            return;
+        }
+
+        // Q faz um ciclo pelas ocas: pequena, grande, nível 3, sem seleção.
+        if (kind is BuildKind.Dormitory or BuildKind.LargeDormitory or BuildKind.HugeDormitory)
+        {
+            Selected = Selected switch
+            {
+                BuildKind.Dormitory => BuildKind.LargeDormitory,
+                BuildKind.LargeDormitory => BuildKind.HugeDormitory,
+                BuildKind.HugeDormitory => null,
+                _ => BuildKind.Dormitory,
+            };
+            return;
+        }
+
         if (kind == BuildKind.Fence)
         {
             Selected = Selected switch

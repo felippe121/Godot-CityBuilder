@@ -32,6 +32,10 @@ public static class RuleConstants
     // GDD seção 7: cada armazém exige 2 vigias noturnos designados automaticamente.
     public const int GuardsPerWarehouse = 2;
 
+    // Fogueira a até 10 células de um armazém: basta 1 vigia nele (pedido do usuário, por áudio).
+    public const int GuardsWithCampfire = 1;
+    public const double CampfireGuardRadius = 10;
+
     // GDD seção 5: 10% da população são preguiçosos e não trabalham (nem vigiam, nem coletam).
     // Arredondamento para baixo: assumido aqui, a confirmar no GDD.
     public const int LazyPercent = 10;

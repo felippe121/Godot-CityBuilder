@@ -269,11 +269,11 @@ public sealed class AnimalSimulation
 
         // Vigias existem só à noite (GDD §7). Cada armazém construído tem índice pela ordem de construção.
         List<Vector2I> warehouses = map.Structures
-            .Where(s => s.Kind == BuildKind.Warehouse && s.IsBuilt)
+            .Where(s => BuildCatalog.IsWarehouse(s.Kind) && s.IsBuilt)
             .Select(s => s.Anchor)
             .ToList();
         int[] guardOwner = night
-            ? VillageRules.AssignNightGuards(run.Members, warehouses.Count)
+            ? VillageRules.AssignNightGuards(run.Members, map.GuardNeeds())
             : Array.Empty<int>();
 
         foreach (WildAnimal predator in _animals)
@@ -291,7 +291,7 @@ public sealed class AnimalSimulation
             MapData.Structure? target = StructureInReach(map, predator.Cell);
             if (target is null) continue;
 
-            int warehouseIndex = target.Kind == BuildKind.Warehouse ? warehouses.IndexOf(target.Anchor) : -1;
+            int warehouseIndex = BuildCatalog.IsWarehouse(target.Kind) ? warehouses.IndexOf(target.Anchor) : -1;
             bool hasGuard = warehouseIndex >= 0 && Array.IndexOf(guardOwner, warehouseIndex) >= 0;
             Fence? fence = FenceFor(map, target.Anchor);
 

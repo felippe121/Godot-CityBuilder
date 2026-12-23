@@ -15,6 +15,9 @@ public sealed class RunState
     public int Food { get; private set; } = Math.Min(RuleConstants.InitialFood, RuleConstants.BaseFoodStorage);
     public int Materials { get; private set; } = RuleConstants.InitialMaterials;
     public int WarehouseCount { get; private set; }
+
+    /// <summary>Capacidade de armazenamento dos armazéns: comum = 1, maior = 2.</summary>
+    public int StorageUnits { get; private set; }
     public bool AttackAlert { get; set; }
 
     /// <summary>Designação de vigias e coletores, recalculada ao mudar armazéns ou a cada quarto (GDD §4, §7).</summary>
@@ -117,10 +120,22 @@ public sealed class RunState
         RecomputeRoster();
     }
 
-    /// <summary>Define a quantidade de armazéns construídos (nunca negativa) e recalcula os vigias.</summary>
+    /// <summary>Vigias necessários de cada armazém construído (1 com fogueira por perto, senão 2). Recalcula a escala.</summary>
+    public void SetGuardNeeds(int[] needs, int storageUnits)
+    {
+        _guardNeeds = needs ?? Array.Empty<int>();
+        WarehouseCount = _guardNeeds.Length;
+        StorageUnits = Math.Max(0, storageUnits);
+        RecomputeRoster();
+    }
+
+    private int[] _guardNeeds = Array.Empty<int>();
+
     public void SetWarehouseCount(int count)
     {
         WarehouseCount = Math.Max(0, count);
+        StorageUnits = WarehouseCount;
+        _guardNeeds = Array.Empty<int>();
         RecomputeRoster();
     }
 
@@ -137,10 +152,10 @@ public sealed class RunState
     }
 
     /// <summary>Capacidade de armazenamento de materiais: 20, mais 20 por armazém construído.</summary>
-    public int StorageCapacity => RuleConstants.BaseStorage + WarehouseCount * RuleConstants.StoragePerWarehouse;
+    public int StorageCapacity => RuleConstants.BaseStorage + StorageUnits * RuleConstants.StoragePerWarehouse;
 
     /// <summary>Capacidade de armazenamento de alimento: 80 base, mais 20 por armazém construído.</summary>
-    public int FoodCapacity => RuleConstants.BaseFoodStorage + WarehouseCount * RuleConstants.StoragePerWarehouse;
+    public int FoodCapacity => RuleConstants.BaseFoodStorage + StorageUnits * RuleConstants.StoragePerWarehouse;
 
     /// <summary>
     /// Adiciona materiais coletados, limitados à capacidade. O excedente se perde.
@@ -195,7 +210,9 @@ public sealed class RunState
     {
         // Preguiçosos (GDD §5) não entram na escala de vigias nem na coleta.
         int lazy = Members * RuleConstants.LazyPercent / 100;
-        Roster = GuardRoster.Compute(WarehouseCount, Members - lazy);
+        Roster = _guardNeeds.Length == WarehouseCount
+            ? GuardRoster.ComputeWithNeeds(_guardNeeds, Members - lazy)
+            : GuardRoster.Compute(WarehouseCount, Members - lazy);
     }
 
     /// <summary>

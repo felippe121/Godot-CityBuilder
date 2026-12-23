@@ -33,7 +33,7 @@ public sealed class VillageSimulation
     public IReadOnlyList<VillagerAgent> Villagers => _villagers;
 
     /// <summary>Chave de fase: quando muda, as atividades são redecididas.</summary>
-    private readonly record struct Phase(int Day, int Quarter, int Warehouses, int Members, int Shelters);
+    private readonly record struct Phase(int Day, int Quarter, int Warehouses, int Members, int Shelters, int Campfires);
 
     /// <summary>Oca (Dormitório ou oca grande) construída: área, capacidade e vagas ocupadas na noite.</summary>
     private readonly record struct Shelter(Vector2I Anchor, int W, int H, int Capacity);
@@ -90,7 +90,8 @@ public sealed class VillageSimulation
 
         List<Warehouse> built = BuiltWarehouses(map);
         int shelters = BuiltShelters(map).Count;
-        var phase = new Phase(run.DayNumber, run.QuarterOfDay, built.Count, _villagers.Count, shelters);
+        int campfires = map.Structures.Count(s => s.Kind == BuildKind.Campfire && s.IsBuilt);
+        var phase = new Phase(run.DayNumber, run.QuarterOfDay, built.Count, _villagers.Count, shelters, campfires);
         if (_phase != phase)
         {
             _phase = phase;
@@ -223,7 +224,7 @@ public sealed class VillageSimulation
     private void AssignActivities(MapData map, bool night, int builtWarehouses)
     {
         int members = _villagers.Count;
-        int[] guardOwner = VillageRules.AssignNightGuards(members, builtWarehouses);
+        int[] guardOwner = VillageRules.AssignNightGuards(members, map.GuardNeeds());
         List<Shelter> shelters = BuiltShelters(map);
         int[] freeSlots = shelters.Select(s => s.Capacity).ToArray();
 
@@ -282,7 +283,7 @@ public sealed class VillageSimulation
         bool firstDormitory = true;
         foreach (MapData.Structure s in map.Structures)
         {
-            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || !s.IsBuilt) continue;
+            if (!BuildCatalog.IsShelter(s.Kind) || !s.IsBuilt) continue;
             (int w, int h) = BuildCatalog.Footprint(s.Kind);
             int capacity = s.Starting ? RuleConstants.StartingOcaCapacity
                 : BuildCatalog.ShelterCapacity(s.Kind, firstDormitory && s.Kind == BuildKind.Dormitory);
@@ -394,7 +395,7 @@ public sealed class VillageSimulation
         var list = new List<Warehouse>();
         foreach (MapData.Structure s in map.Structures)
         {
-            if (s.Kind != BuildKind.Warehouse || !s.IsBuilt) continue;
+            if (!BuildCatalog.IsWarehouse(s.Kind) || !s.IsBuilt) continue;
             (int w, int h) = BuildCatalog.Footprint(s.Kind);
             list.Add(new Warehouse(s.Anchor.X, s.Anchor.Y, w, h));
         }

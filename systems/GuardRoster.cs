@@ -5,9 +5,8 @@ using CityBuilder.Scripts.State;
 namespace CityBuilder.Systems;
 
 /// <summary>
-/// Designação automática de vigias noturnos (§4, §7). Classe pura, sem tipos do Godot.
-/// Cada armazém pede 2 vigias; quem sobra fica livre para coletar comida.
-/// Se faltarem membros, o último armazém pode ficar com menos vigias.
+/// Designa vigias noturnos e coletores (GDD §7). Cada armazém pede vigias: 2, ou 1 se houver fogueira
+/// por perto. Os vigias são preenchidos na ordem de construção dos armazéns.
 /// </summary>
 public static class GuardRoster
 {
@@ -17,6 +16,7 @@ public static class GuardRoster
     /// <param name="GuardsPerWarehouse">Vigias de cada armazém, na ordem de construção.</param>
     public sealed record Result(int Guards, int Foragers, IReadOnlyList<int> GuardsPerWarehouse);
 
+    /// <summary>Designação com <paramref name="warehouseCount"/> armazéns, todos com a necessidade padrão.</summary>
     public static Result Compute(int warehouseCount, int availableMembers)
     {
         if (warehouseCount < 0)
@@ -24,19 +24,34 @@ public static class GuardRoster
             throw new ArgumentOutOfRangeException(nameof(warehouseCount), warehouseCount, "Não pode ser negativo.");
         }
 
+        var needs = new int[warehouseCount];
+        Array.Fill(needs, RuleConstants.GuardsPerWarehouse);
+        return ComputeWithNeeds(needs, availableMembers);
+    }
+
+    /// <summary>Designação com a necessidade de vigias de cada armazém (1 com fogueira por perto, senão 2).</summary>
+    public static Result ComputeWithNeeds(IReadOnlyList<int> needs, int availableMembers)
+    {
         if (availableMembers < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(availableMembers), availableMembers, "Não pode ser negativo.");
         }
 
-        int guards = Math.Min(availableMembers, RuleConstants.GuardsPerWarehouse * warehouseCount);
+        int total = 0;
+        foreach (int need in needs)
+        {
+            if (need < 0) throw new ArgumentOutOfRangeException(nameof(needs), need, "Não pode ser negativo.");
+            total += need;
+        }
+
+        int guards = Math.Min(availableMembers, total);
         int foragers = availableMembers - guards;
 
-        var perWarehouse = new int[warehouseCount];
+        var perWarehouse = new int[needs.Count];
         int remaining = guards;
-        for (int i = 0; i < warehouseCount; i++)
+        for (int i = 0; i < needs.Count; i++)
         {
-            int assigned = Math.Min(RuleConstants.GuardsPerWarehouse, remaining);
+            int assigned = Math.Min(needs[i], remaining);
             perWarehouse[i] = assigned;
             remaining -= assigned;
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using CityBuilder.Scripts.Art;
 using CityBuilder.Scripts.Procedural;
@@ -178,11 +179,18 @@ public partial class PixelMapView : Control
         if (_map == null || !_map.CanPlace(kind, anchor)) return false;
         (int w, int h) = BuildCatalog.Footprint(kind);
         _village?.PushMembersOut(_map, anchor, w, h);
+        bool replacesShelter = BuildCatalog.IsShelter(kind) && _map.Structures.Any(s =>
+            BuildCatalog.IsShelter(s.Kind) && Overlaps(s.Anchor, BuildCatalog.Footprint(s.Kind), anchor, (w, h)));
         if (!_map.Place(kind, anchor)) return false;
+        // Oca substituída por uma maior: se o chefe descansava nela, ele sai.
+        if (replacesShelter && _chief != null && _chief.InShelter) _chief.SetTarget(_map, _chief.Cell);
         _selection.Deselect();
         QueueRedraw();
         return true;
     }
+
+    private static bool Overlaps(Vector2I a, (int W, int H) fa, Vector2I b, (int W, int H) fb) =>
+        a.X < b.X + fb.W && b.X < a.X + fa.W && a.Y < b.Y + fb.H && b.Y < a.Y + fa.H;
 
     /// <summary>Área de uma construção na tela, em coordenadas lógicas (320x180): para testes visuais.</summary>
     public Rect2 FootprintOnScreen(Vector2I anchor, BuildKind kind)
@@ -501,7 +509,7 @@ public partial class PixelMapView : Control
         {
             DrawTexture(tex, pos);
             // À noite, a oca pisca em contorno: sinal de que o jogador pode mandar o chefe descansar nela.
-            if (IsNight && s.Kind is BuildKind.Dormitory or BuildKind.LargeDormitory)
+            if (IsNight && BuildCatalog.IsShelter(s.Kind))
             {
                 (int bw, int bh) = BuildCatalog.Footprint(s.Kind);
                 Color blink = (Time.GetTicksMsec() / 400) % 2 == 0 ? PixelPalette.Outline : PixelPalette.SandLight;
@@ -528,7 +536,7 @@ public partial class PixelMapView : Control
         if (_map == null) return null;
         foreach (MapData.Structure s in _map.Structures)
         {
-            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || s.IsBuilt) continue;
+            if (!BuildCatalog.IsShelter(s.Kind) || s.IsBuilt) continue;
             (int w, int h) = BuildCatalog.Footprint(s.Kind);
             if (cell.X >= s.Anchor.X && cell.X < s.Anchor.X + w && cell.Y >= s.Anchor.Y && cell.Y < s.Anchor.Y + h)
                 return s;
@@ -542,7 +550,7 @@ public partial class PixelMapView : Control
         if (_map == null) return null;
         foreach (MapData.Structure s in _map.Structures)
         {
-            if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || !s.IsBuilt) continue;
+            if (!BuildCatalog.IsShelter(s.Kind) || !s.IsBuilt) continue;
             (int w, int h) = BuildCatalog.Footprint(s.Kind);
             if (cell.X >= s.Anchor.X && cell.X < s.Anchor.X + w && cell.Y >= s.Anchor.Y && cell.Y < s.Anchor.Y + h)
                 return s;

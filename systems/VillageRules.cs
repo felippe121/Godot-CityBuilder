@@ -32,6 +32,31 @@ public static class VillageRules
     public static bool IsNight(int quarterOfDay) => quarterOfDay is 3 or 4;
 
     /// <summary>
+    /// Vigias necessários de cada armazém, na ordem dada: 1 se há fogueira construída a até
+    /// <see cref="RuleConstants.CampfireGuardRadius"/> células dele, senão o padrão (2). Posições são (X, Y).
+    /// </summary>
+    public static int[] GuardNeeds(IReadOnlyList<(int X, int Y)> warehouses, IReadOnlyList<(int X, int Y)> campfires)
+    {
+        var needs = new int[warehouses.Count];
+        for (int i = 0; i < warehouses.Count; i++)
+        {
+            bool campfireNear = false;
+            foreach ((int X, int Y) f in campfires)
+            {
+                double dx = f.X - warehouses[i].X;
+                double dy = f.Y - warehouses[i].Y;
+                if (Math.Sqrt(dx * dx + dy * dy) <= RuleConstants.CampfireGuardRadius)
+                {
+                    campfireNear = true;
+                    break;
+                }
+            }
+            needs[i] = campfireNear ? RuleConstants.GuardsWithCampfire : RuleConstants.GuardsPerWarehouse;
+        }
+        return needs;
+    }
+
+    /// <summary>
     /// Designação de vigias noturnos. Retorna, para cada membro (por índice), a ordem do armazém
     /// construído que ele guarda (0 = primeiro armazém construído), ou -1 se não é vigia.
     /// Usa <see cref="GuardRoster"/>: preguiçosos ficam de fora e os vigias são preenchidos
@@ -39,14 +64,22 @@ public static class VillageRules
     /// </summary>
     public static int[] AssignNightGuards(int members, int builtWarehouses)
     {
-        if (members < 0) throw new ArgumentOutOfRangeException(nameof(members));
         if (builtWarehouses < 0) throw new ArgumentOutOfRangeException(nameof(builtWarehouses));
+        var needs = new int[builtWarehouses];
+        Array.Fill(needs, RuleConstants.GuardsPerWarehouse);
+        return AssignNightGuards(members, needs);
+    }
+
+    /// <summary>Designação com a necessidade de vigias de cada armazém (ver <see cref="GuardNeeds"/>).</summary>
+    public static int[] AssignNightGuards(int members, IReadOnlyList<int> needs)
+    {
+        if (members < 0) throw new ArgumentOutOfRangeException(nameof(members));
 
         var owner = new int[members];
         Array.Fill(owner, -1);
 
         int lazy = LazyCount(members);
-        GuardRoster.Result roster = GuardRoster.Compute(builtWarehouses, members - lazy);
+        GuardRoster.Result roster = GuardRoster.ComputeWithNeeds(needs, members - lazy);
 
         int next = lazy;
         for (int w = 0; w < roster.GuardsPerWarehouse.Count; w++)
