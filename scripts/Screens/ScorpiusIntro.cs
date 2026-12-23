@@ -9,7 +9,7 @@ namespace CityBuilder.Scripts.Screens;
 /// </summary>
 public partial class ScorpiusIntro : Control
 {
-    public event Action Finished;
+    public event Action? Finished;
 
     private const string AssetDir = "res://assets/intro/scorpius/";
     private const string RevealShader = "res://assets/shaders/intro_reveal.gdshader";
@@ -30,9 +30,9 @@ public partial class ScorpiusIntro : Control
 
     private float _t;
     private bool _done;
-    private Node2D _logo;
-    private Sprite2D _antares;
-    private ColorRect _fade;
+    private Node2D _logo = null!;
+    private Sprite2D _antares = null!;
+    private ColorRect _fade = null!;
     private readonly System.Collections.Generic.Dictionary<string, ShaderMaterial> _reveal = new();
 
     public override void _Ready()

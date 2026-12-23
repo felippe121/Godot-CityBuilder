@@ -7,7 +7,7 @@ namespace CityBuilder.Scripts.Screens;
 /// <summary>Menu principal: apenas o botão Start (GDD seção 10).</summary>
 public partial class MainMenuScreen : Control
 {
-    public event Action StartRequested;
+    public event Action? StartRequested;
 
     public override void _Ready()
     {

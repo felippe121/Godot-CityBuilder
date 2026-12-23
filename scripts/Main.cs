@@ -25,16 +25,16 @@ public partial class Main : Control
     // TODO: duração do alerta de ataque não está no GDD. Valor usado só pelo atalho de debug (F8).
     private const float DebugAlertSeconds = 3f;
 
-    private PixelMapView _world;
-    private HudOverlay _hud;
+    private PixelMapView _world = null!;
+    private HudOverlay _hud = null!;
     private float _timeScale = 1f;
-    private CanvasLayer _screenLayer;
-    private Control _screen;
+    private CanvasLayer _screenLayer = null!;
+    private Control? _screen;
     private Mode _mode;
-    private RunState _run;
-    private MapData _map;
-    private VillageSimulation _village;
-    private AnimalSimulation _animals;
+    private RunState _run = null!;
+    private MapData _map = null!;
+    private VillageSimulation _village = null!;
+    private AnimalSimulation _animals = null!;
     private float _alertTimer;
     private SynthAudioDevice _audio = null!; // criado em _Ready
 
@@ -68,7 +68,7 @@ public partial class Main : Control
         };
 
         // Verificação visual: `-- --visual-check=<arquivo.png>` gera o mapa com seed fixa, salva a tela e sai.
-        string shotPath = ReadVisualCheckArg();
+        string? shotPath = ReadVisualCheckArg();
         if (shotPath != null)
         {
             CallDeferred(nameof(RunVisualCheck), shotPath);
@@ -76,7 +76,7 @@ public partial class Main : Control
         }
 
         // Suíte visual: `-- --visual-suite=<pasta>` roda cenários, salva PNGs na pasta e sai com código 0/1.
-        string suiteDir = ReadArg("--visual-suite=");
+        string? suiteDir = ReadArg("--visual-suite=");
         if (suiteDir != null)
         {
             CallDeferred(nameof(RunVisualSuite), suiteDir);
@@ -84,7 +84,7 @@ public partial class Main : Control
         }
 
         // Verificação visual da vinheta: `-- --intro-check=<arquivo.png> --intro-at=<segundos>`.
-        string introShot = ReadArg("--intro-check=");
+        string? introShot = ReadArg("--intro-check=");
         if (introShot != null)
         {
             float at = float.Parse(ReadArg("--intro-at=") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
@@ -93,7 +93,7 @@ public partial class Main : Control
         }
 
         // Amostra da trilha para ouvir fora do jogo: `-- --music-export=<arquivo.wav>` grava e sai.
-        string musicOut = ReadArg("--music-export=");
+        string? musicOut = ReadArg("--music-export=");
         if (musicOut != null)
         {
             // `--hand-drum=Bongo|Atabaque|Djembe|Conga` escolhe o tambor da camada de bongô.
@@ -111,7 +111,7 @@ public partial class Main : Control
         _audio?.Shutdown();
     }
 
-    private static string ReadVisualCheckArg() => ReadArg("--visual-check=");
+    private static string? ReadVisualCheckArg() => ReadArg("--visual-check=");
 
     /// <summary>Só para a verificação visual: coloca uma construção de cada tipo perto do chefe, já concluída.</summary>
     private void PlaceDemoConstructions()
@@ -131,7 +131,7 @@ public partial class Main : Control
         _map.Advance(BuildCatalog.BuildSeconds);
     }
 
-    private static string ReadArg(string prefix)
+    private static string? ReadArg(string prefix)
     {
         foreach (string arg in OS.GetCmdlineUserArgs())
             if (arg.StartsWith(prefix)) return arg[prefix.Length..];
@@ -156,12 +156,12 @@ public partial class Main : Control
     /// Suíte visual: cenários com seed fixa. Cada um salva um PNG e confere pixels (paleta, contorno da obra)
     /// e estado (membros dentro da oca). Imprime VISUAL_TEST PASS/FAIL e sai com código 1 se algo falhar.
     /// </summary>
-    private static Button FindButton(Node root, string text)
+    private static Button? FindButton(Node root, string text)
     {
         if (root is Button b && b.Text == text) return b;
         foreach (Node child in root.GetChildren())
         {
-            Button found = FindButton(child, text);
+            Button? found = FindButton(child, text);
             if (found != null) return found;
         }
         return null;
@@ -183,7 +183,7 @@ public partial class Main : Control
         // 0. Menu principal: o botão Start tem que ficar no centro da tela.
         ShowMenu();
         await WaitFrames(10);
-        Button startButton = FindButton(_screen, "Start");
+        Button? startButton = FindButton(_screen!, "Start");
         Vector2 viewCenter = GetViewport().GetVisibleRect().Size / 2f;
         Vector2 buttonCenter = startButton == null ? Vector2.Zero : startButton.GetGlobalRect().GetCenter();
         Check("menu_start_centralizado", startButton != null && buttonCenter.DistanceTo(viewCenter) <= 40f,

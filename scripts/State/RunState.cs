@@ -60,7 +60,7 @@ public sealed class RunState
     public bool ChiefLost { get; private set; }
 
     /// <summary>Disparado a cada morte do chefe; a cena reposiciona o novo chefe no spawn.</summary>
-    public event Action<DeathCause> ChiefDied;
+    public event Action<DeathCause>? ChiefDied;
 
     /// <summary>Pontuação: segundos sobrevividos + soma da população (GDD seção 11).</summary>
     public long Score => (long)ElapsedSeconds + PopulationSum;
@@ -71,7 +71,7 @@ public sealed class RunState
     /// <summary>Resto da coleta que ainda não virou unidade inteira (ver StartQuarter).</summary>
     private int _foragingRemainder;
 
-    public event Action QuarterStarted;
+    public event Action? QuarterStarted;
 
     /// <summary>Avança o relógio. Não chame durante pausa.</summary>
     public void Tick(double delta)

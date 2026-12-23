@@ -15,7 +15,7 @@ public partial class RankingScreen : Control
         _scores = scores;
     }
 
-    public event Action BackRequested;
+    public event Action? BackRequested;
 
     public override void _Ready()
     {

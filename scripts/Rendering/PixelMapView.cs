@@ -29,7 +29,7 @@ public partial class PixelMapView : Control
 
     /// <summary>Disparado quando o jogador clica numa célula válida com construção selecionada.
     /// Main cobra o custo e, se pagou, chama <see cref="CommitPlacement"/>.</summary>
-    public event Action<BuildKind, Vector2I> ConstructionPlaced;
+    public event Action<BuildKind, Vector2I>? ConstructionPlaced;
 
     /// <summary>Construção selecionada (null = nenhuma), para o HUD.</summary>
     public BuildKind? SelectedKind => _selection.Selected;
@@ -61,9 +61,9 @@ public partial class PixelMapView : Control
     // Membros da tribo: troca de frame de caminhada por segundo (enquanto algum membro anda).
     private const float WalkFramesPerSecond = 6f;
 
-    private MapData _map;
-    private bool[,] _explored;
-    private Chief _chief;
+    private MapData _map = null!;
+    private bool[,] _explored = null!;
+    private Chief _chief = null!;
     private Vector2I _spawn;
     // Simulação da vila (membros). Lida a cada quadro em _Draw; o objeto muda sozinho.
     private VillageSimulation? _village;
@@ -75,16 +75,16 @@ public partial class PixelMapView : Control
     private Vector2 _cameraWorld;
 
     // Texturas: criadas uma vez, sob demanda.
-    private Texture2D[] _groundTiles;
-    private Texture2D[] _grassTiles;
-    private Texture2D[] _waterTiles;
-    private Texture2D[] _beachTiles;
-    private Texture2D[] _tuftTiles;
-    private Texture2D[] _treeTiles;
-    private Texture2D[] _animalTiles;
-    private Texture2D _chiefTile;
-    private Texture2D _jaguarTile;
-    private Texture2D _ocaTile;
+    private Texture2D[] _groundTiles = null!;
+    private Texture2D[] _grassTiles = null!;
+    private Texture2D[] _waterTiles = null!;
+    private Texture2D[] _beachTiles = null!;
+    private Texture2D[] _tuftTiles = null!;
+    private Texture2D[] _treeTiles = null!;
+    private Texture2D[] _animalTiles = null!;
+    private Texture2D _chiefTile = null!;
+    private Texture2D _jaguarTile = null!;
+    private Texture2D _ocaTile = null!;
     // Membros: parado e os dois frames de passada, por variante.
     private Texture2D[] _memberStand = System.Array.Empty<Texture2D>();
     private Texture2D[] _memberStepA = System.Array.Empty<Texture2D>();
@@ -98,7 +98,7 @@ public partial class PixelMapView : Control
     /// <summary>Objeto a desenhar na segunda passagem, ordenado pela base (y dos pés).</summary>
     private readonly struct Sprite
     {
-        public Sprite(float feetY, int order, Texture2D tex, Vector2 pos, Color tint, bool flip = false)
+        public Sprite(float feetY, int order, Texture2D? tex, Vector2 pos, Color tint, bool flip = false)
         {
             FeetY = feetY;
             Order = order;
@@ -111,7 +111,7 @@ public partial class PixelMapView : Control
         public float FeetY { get; }
         public int Order { get; }
         /// <summary>Null = marcador de coleta (quadrado simples).</summary>
-        public Texture2D Tex { get; }
+        public Texture2D? Tex { get; }
         public Vector2 Pos { get; }
         public Color Tint { get; }
         /// <summary>Espelha na horizontal (membro virado para a esquerda).</summary>

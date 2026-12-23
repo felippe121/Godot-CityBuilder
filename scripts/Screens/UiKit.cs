@@ -6,7 +6,7 @@ namespace CityBuilder.Scripts.Screens;
 /// <summary>Helpers de UI construídos em código (paleta pixel art, fonte do sistema).</summary>
 public static class UiKit
 {
-    private static SystemFont _mono;
+    private static SystemFont? _mono;
 
     public static Font Mono
     {

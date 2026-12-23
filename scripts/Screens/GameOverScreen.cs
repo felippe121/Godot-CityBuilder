@@ -18,8 +18,8 @@ public partial class GameOverScreen : Control
         _score = score;
     }
 
-    public event Action RankingRequested;
-    public event Action MenuRequested;
+    public event Action? RankingRequested;
+    public event Action? MenuRequested;
 
     public override void _Ready()
     {

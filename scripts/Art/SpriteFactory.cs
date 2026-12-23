@@ -97,12 +97,11 @@ public static class SpriteFactory
 
     private static Texture2D GetOrCreate(string key, Func<Image> build)
     {
-        if (!Cache.TryGetValue(key, out Texture2D texture))
-        {
-            texture = ImageTexture.CreateFromImage(build());
-            Cache[key] = texture;
-        }
+        if (Cache.TryGetValue(key, out Texture2D? cached))
+            return cached;
 
+        Texture2D texture = ImageTexture.CreateFromImage(build());
+        Cache[key] = texture;
         return texture;
     }
 
@@ -755,7 +754,7 @@ public static class SpriteFactory
 
         public Image ToImage()
         {
-            var image = Image.Create(Width, Height, false, Image.Format.Rgba8);
+            var image = Image.CreateEmpty(Width, Height, false, Image.Format.Rgba8);
             for (int y = 0; y < Height; y++)
             {
                 for (int x = 0; x < Width; x++)

@@ -16,21 +16,21 @@ public partial class HudOverlay : CanvasLayer
     /// <summary>Altura da barra, em pixels lógicos (tela 320x180). Usada também pelos testes visuais.</summary>
     public const int BarHeight = 28;
 
-    private Label _day;
-    private Label _members;
-    private Label _food;
-    private Label _materials;
-    private Label _build;
-    private Label _seed;
-    private Button _speedButton;
-    private PanelContainer _bar;
-    private AlertFrame _alert;
+    private Label _day = null!;
+    private Label _members = null!;
+    private Label _food = null!;
+    private Label _materials = null!;
+    private Label _build = null!;
+    private Label _seed = null!;
+    private Button _speedButton = null!;
+    private PanelContainer _bar = null!;
+    private AlertFrame _alert = null!;
 
     /// <summary>Debug: velocidade do tempo em x1, x2, x4, x8, x16 e de volta a x1.</summary>
-    public event Action DebugSpeedToggled;
+    public event Action? DebugSpeedToggled;
 
     /// <summary>Debug: conclui todas as construções em andamento.</summary>
-    public event Action DebugCompleteRequested;
+    public event Action? DebugCompleteRequested;
 
     public override void _Ready()
     {
