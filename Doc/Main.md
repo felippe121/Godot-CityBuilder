@@ -178,6 +178,6 @@ Perguntas em aberto, levantadas após a revisão de controles e automação:
 12. **Alimento inicial (assumido):** 100 no código (`GameConstants.InitialFood`), limitado à capacidade (20) sem armazém. O GDD não define.
 13. **Coleta de comida e materiais (respondido por áudio):** cada coletor acha 5 por dia procurado, e materiais têm o mesmo rendimento. A caça segue com os valores dos itens 8 e 9.
 16. **Crescimento da população (respondido por áudio):** 10% a cada dia, sempre, sem depender de comida. Não existe limite de população. Assumido: arredondado para baixo, com mínimo de 1. Se faltar comida, a fome mata membros e o chefe (seção 5).
-17. **Natalidade (pedido por áudio):** a população cresce 10% a cada dia (implementado). Em aberto: a casa inicial deve comportar 30 pessoas desde o começo, ou só quando a população chegar a 30? Hoje a oca inicial tem 20 vagas.
+17. **Natalidade (pedido por áudio):** a população cresce 10% a cada dia (implementado). A oca inicial comporta 30 pessoas desde o começo (respondido por áudio), e o jogo começa com 20 membros.
 14. **Paleta da interface (assumido):** textos e barra do HUD usam `HudPalette` (cores escolhidas pelo agente, fora da paleta do mundo da seção 2). Em aberto: o usuário quer outras cores?
 15. **Comida e materiais (respondido por áudio):** cada um tem o próprio teto: comida base 80, materiais base 20; cada armazém soma 20 a cada um (seção 6).

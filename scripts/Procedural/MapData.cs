@@ -80,7 +80,7 @@ public sealed class MapData
     public bool IsAnimalWalkable(Vector2I cell) => IsPassable(cell);
 
     /// <summary>Construção colocada pelo jogador: tipo e âncora (canto superior esquerdo).</summary>
-    public sealed record Structure(BuildKind Kind, Vector2I Anchor, float Progress = 0f)
+    public sealed record Structure(BuildKind Kind, Vector2I Anchor, float Progress = 0f, bool Starting = false)
     {
         /// <summary>Construção pronta: já conta para função (armazém conta vigias, etc.).</summary>
         public bool IsBuilt => Progress >= BuildCatalog.BuildSeconds;
@@ -130,11 +130,16 @@ public sealed class MapData
     }
 
     /// <summary>Coloca a construção se <see cref="CanPlace"/> permitir. Retorna true se colocou.</summary>
-    public bool Place(BuildKind kind, Vector2I anchor)
+    public bool Place(BuildKind kind, Vector2I anchor) => PlaceInternal(kind, anchor, starting: false);
+
+    /// <summary>Oca inicial: pronta desde o começo, com capacidade de <see cref="RuleConstants.StartingOcaCapacity"/>.</summary>
+    public bool PlaceStarting(BuildKind kind, Vector2I anchor) => PlaceInternal(kind, anchor, starting: true);
+
+    private bool PlaceInternal(BuildKind kind, Vector2I anchor, bool starting)
     {
         if (!CanPlace(kind, anchor)) return false;
 
-        _structures.Add(new Structure(kind, anchor));
+        _structures.Add(new Structure(kind, anchor, Starting: starting));
         (int w, int h) = BuildCatalog.Footprint(kind);
         for (int dx = 0; dx < w; dx++)
             for (int dy = 0; dy < h; dy++)

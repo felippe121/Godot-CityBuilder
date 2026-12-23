@@ -284,7 +284,8 @@ public sealed class VillageSimulation
         {
             if (s.Kind is not (BuildKind.Dormitory or BuildKind.LargeDormitory) || !s.IsBuilt) continue;
             (int w, int h) = BuildCatalog.Footprint(s.Kind);
-            int capacity = BuildCatalog.ShelterCapacity(s.Kind, firstDormitory && s.Kind == BuildKind.Dormitory);
+            int capacity = s.Starting ? RuleConstants.StartingOcaCapacity
+                : BuildCatalog.ShelterCapacity(s.Kind, firstDormitory && s.Kind == BuildKind.Dormitory);
             if (s.Kind == BuildKind.Dormitory) firstDormitory = false;
             list.Add(new Shelter(s.Anchor, w, h, capacity));
         }

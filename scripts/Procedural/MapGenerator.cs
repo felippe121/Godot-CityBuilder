@@ -163,7 +163,7 @@ public static class MapGenerator
     private static bool TryPlaceStartingOca(MapData map, Vector2I anchor)
     {
         if (!FootprintWalkable(map, anchor, MapData.OcaFootprint)) return false;
-        if (!map.Place(BuildKind.LargeDormitory, anchor)) return false;
+        if (!map.PlaceStarting(BuildKind.LargeDormitory, anchor)) return false;
         map.Advance(BuildCatalog.BuildSeconds);
         return true;
     }

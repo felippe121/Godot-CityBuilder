@@ -49,6 +49,8 @@ public static class RuleConstants
 
     // TODO: população e estoque iniciais não estão no GDD. Valores de teste.
     public const int InitialMembers = 20;
+    /// <summary>Capacidade da oca inicial: já comporta 30 desde o começo (o jogo começa com 20).</summary>
+    public const int StartingOcaCapacity = 30;
     public const int InitialFood = 100;
 
     // TODO: velocidade do chefe não está no GDD. Valor de teste (células por segundo).
