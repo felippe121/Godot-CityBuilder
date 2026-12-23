@@ -51,7 +51,7 @@
 - **Automático:** vigias noturnos e coleta de comida são designados pela IA da tribo. Quem não é vigia pode sair para coletar comida.
 - **Cansaço:** construir cansa, e personagens cansados precisam descansar.
 - **Morte por falta de sono:** após **6 quartos** sem descanso (1,5 dia). Todos precisam descansar: à noite, todos; de dia, só os vigias.
-- **Fome:** sem alimento, **1 membro morre a cada 2 dias** (120 s) enquanto a comida estiver zerada. Qualquer alimento zera o contador.
+- **Fome:** sem alimento, **a cada 2 dias** (120 s) enquanto a comida estiver zerada morre **1 membro, mais o dobro da porcentagem que ele representa** (pedido por áudio: 10 de 500 = 2%, então morrem mais 4%). Arredondado para cima, mínimo 1 (assumido). Qualquer alimento zera o contador.
 - **Morte por velhice:** após **200 dias** de vida.
 - **Crescimento da população (ajuste do usuário por áudio):** a cada **dia**, a população cresce **10%**. Arredondado para baixo, com mínimo de 1 membro novo (assumido, ver Pendências). Substitui a reprodução por gestação de 30 dias, que não está implementada.
 

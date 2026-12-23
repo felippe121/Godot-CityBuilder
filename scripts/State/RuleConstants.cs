@@ -20,6 +20,9 @@ public static class RuleConstants
 
     // Fome: sem alimento, um membro morre a cada 2 dias (ciclos de 60 s). Ajuste do usuário por áudio.
     public const double StarvationSecondsPerMemberLost = 2 * DayDurationSeconds;
+    // Fome: a cada período, a porcentagem da população que morreu naquele período é dobrada e morre a mais
+    // (pedido por áudio: 10 de 500 = 2% -> morrem mais 4%). Arredondado para cima, mínimo 1 (pedido por áudio).
+    public const int StarvationExtraMultiplier = 2;
 
     // Progressão (ajuste do usuário por áudio): a cada 10 dias, a população cresce 10%.
     // Arredondamento: para baixo, com mínimo de 1 novo membro (assumido, ver Doc/Main.md, Pendências).

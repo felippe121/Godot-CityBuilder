@@ -7,7 +7,7 @@ namespace CityBuilder.Tests;
 public class FoodAndStarvationTests
 {
     [Fact]
-    public void StarvingLosesOneMemberEveryTwoDays()
+    public void StarvingLosesOneMemberPlusDoubleItsShareEveryTwoDays()
     {
         var run = new RunState();
         run.LoseFood(run.Food); // zera o alimento
@@ -17,9 +17,9 @@ public class FoodAndStarvationTests
         run.AdvanceStarvation(RuleConstants.StarvationSecondsPerMemberLost - 1);
         Assert.Equal(members, run.Members);
 
-        // Ao completar 2 dias sem comida, morre um membro.
+        // Ao completar 2 dias sem comida, morre um membro e mais o dobro da porcentagem que ele representa.
         run.AdvanceStarvation(1);
-        Assert.Equal(members - 1, run.Members);
+        Assert.Equal(members - 1 - RuleConstants.StarvationExtraMultiplier, run.Members);
     }
 
     [Fact]
