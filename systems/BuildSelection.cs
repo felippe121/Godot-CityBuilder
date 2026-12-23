@@ -41,7 +41,7 @@ public static class BuildCatalog
     };
 
     /// <summary>Tempo de construção em segundos: 2 dias = 2 min (GDD §7).</summary>
-    public const float BuildSeconds = 120f;
+    public const float BuildSeconds = 180f;
 
     /// <summary>Placeholder de tamanho, em células, até o GDD definir (Pendências 4).</summary>
     public const int FootprintWidth = 2;

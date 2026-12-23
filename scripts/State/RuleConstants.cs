@@ -23,7 +23,7 @@ public static class RuleConstants
 
     // Progressão (ajuste do usuário por áudio): a cada 10 dias, a população cresce 10%.
     // Arredondamento: para baixo, com mínimo de 1 novo membro (assumido, ver Doc/Main.md, Pendências).
-    public const double GrowthIntervalSeconds = 10 * DayDurationSeconds;
+    public const double GrowthIntervalSeconds = 5 * DayDurationSeconds;
     public const int GrowthPercent = 10;
 
     // GDD seção 12: game over com menos de 10 membros.

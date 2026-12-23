@@ -6,7 +6,7 @@ namespace CityBuilder.Tests;
 public class GrowthTests
 {
     [Fact]
-    public void PopulationGrowsTenPercentEveryTenDays()
+    public void PopulationGrowsTenPercentEveryFiveDays()
     {
         var run = new RunState();
         int start = run.Members;
